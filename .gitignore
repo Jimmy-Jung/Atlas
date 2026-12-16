@@ -1,0 +1,13 @@
+# JunyoungJung · 2026-12-16
+.DS_Store
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+site/
+.playwright-cli/
+*.log

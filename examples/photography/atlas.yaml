@@ -1,0 +1,10 @@
+# JunyoungJung · 2026-12-16
+id: photography
+title: Photography Atlas
+description: 같은 분수를 다르게 찍으며 셔터 속도와 조리개를 익힙니다.
+language: ko
+preset: textbook
+theme: default
+features:
+  playground: true
+  quiz: true

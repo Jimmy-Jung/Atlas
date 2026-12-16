@@ -1,0 +1,263 @@
+/* JunyoungJung · 2026-12-16 */
+.atlas-figure,
+.atlas-definition,
+.atlas-quiz {
+  overflow-wrap: anywhere;
+}
+
+.atlas-quiz {
+  margin: 1.4rem 0;
+  padding: .9rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.atlas-definition {
+  margin: 21px 0;
+  padding: 1px 0 1px 18px;
+  border-inline-start: 2px solid var(--accent);
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+.atlas-quiz summary {
+  color: var(--blue-ink);
+  font-weight: 700;
+}
+
+.atlas-quiz p {
+  margin: .5rem 0 0;
+  white-space: pre-line;
+  color: var(--body);
+}
+
+.atlas-quiz summary {
+  padding-block: .2rem;
+  cursor: pointer;
+}
+
+.atlas-quiz summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.atlas-reference a {
+  color: var(--blue-ink);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.atlas-comparison .atlas-comparison-subject {
+  margin: 0 0 .9rem;
+  padding: .65rem;
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: center;
+}
+
+.atlas-comparison .token-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+  align-items: stretch;
+  margin: 0;
+}
+
+.atlas-comparison .token-table dd,
+.atlas-branch dd,
+.atlas-chart dd {
+  margin: 0;
+}
+
+.atlas-comparison .token-table b,
+.atlas-comparison .token-table strong {
+  display: block;
+  padding-inline: .4rem;
+  white-space: pre-line;
+}
+
+.atlas-flow .block-flow {
+  display: grid;
+  grid-template-columns: repeat(var(--flow-count), minmax(5rem, 1fr));
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 1.2rem;
+  margin: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.atlas-flow li {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  color: var(--blue-ink);
+}
+
+.atlas-flow li:not(:last-child)::after {
+  content: "→" / "";
+  position: absolute;
+  inset-inline-start: 100%;
+  top: 50%;
+  width: 1.2rem;
+  transform: translateY(-50%);
+  color: var(--accent);
+}
+
+.atlas-flow .block-flow span {
+  display: grid;
+  place-items: center;
+  padding: .6rem;
+}
+
+.atlas-steps .ladder li {
+  grid-template-columns: 30px 1fr;
+}
+
+.atlas-steps .ladder span {
+  grid-column: 2;
+}
+
+.atlas-branch .branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  margin: 0;
+}
+
+.atlas-branch dt,
+.atlas-branch dd {
+  padding: .5rem .65rem;
+}
+
+.atlas-branch dt {
+  color: var(--blue-ink);
+  background: var(--tint);
+  font-weight: 700;
+}
+
+.atlas-branch dd {
+  color: var(--body);
+}
+
+.atlas-chart .plots {
+  margin: 0;
+}
+
+.atlas-chart .plots > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+}
+
+.atlas-chart .plots dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(3ch, auto);
+  align-items: center;
+  gap: .45em;
+}
+
+.atlas-chart .plots dd span {
+  position: relative;
+}
+
+.atlas-chart .plots dd i {
+  position: absolute;
+  inset-inline-start: var(--bar-start);
+  width: var(--bar-width);
+}
+
+.atlas-actors,
+.atlas-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atlas-actors,
+.atlas-message-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem;
+}
+
+.atlas-actors li {
+  padding: .15rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--muted);
+  font-size: .87em;
+}
+
+.atlas-messages {
+  display: grid;
+  gap: .5rem;
+}
+
+.atlas-messages li {
+  padding: .55rem .75rem;
+  border-inline-start: 2px solid var(--line);
+  background: white;
+  border-radius: 5px;
+}
+
+.atlas-message-route {
+  color: var(--blue-ink);
+  font-size: .9em;
+}
+
+.atlas-messages p {
+  margin: .15rem 0 0;
+  color: var(--body);
+  white-space: pre-line;
+}
+
+.atlas-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.atlas-experiment .fig-options {
+  justify-content: flex-start;
+}
+
+.atlas-experiment .fig-options button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: .3rem .85rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.atlas-experiment-feedback p {
+  margin: 0;
+  padding: .65rem .85rem;
+  border-radius: 8px;
+  background: white;
+  color: var(--body);
+  white-space: pre-line;
+}
+
+.atlas-experiment [hidden] {
+  display: none;
+}
+
+@container (max-width: 530px) {
+  .atlas-flow .block-flow {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .atlas-flow li:not(:last-child)::after {
+    content: "↓" / "";
+    inset-inline-start: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    line-height: 1.2rem;
+  }
+}

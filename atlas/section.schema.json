@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "JunyoungJung · 2026-12-16",
+  "title": "Atlas 절 머리말",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "#/$defs/text" },
+    "title": { "$ref": "#/$defs/text" },
+    "subtitle": { "type": "string" },
+    "summary": { "type": "string" },
+    "related": { "$ref": "#/$defs/list", "uniqueItems": true },
+    "prerequisites": { "$ref": "#/$defs/list", "uniqueItems": true },
+    "applications": { "$ref": "#/$defs/list", "uniqueItems": true }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "list": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+  }
+}

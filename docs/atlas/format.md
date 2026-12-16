@@ -1,0 +1,85 @@
+<!-- JunyoungJung · 2026-12-16 -->
+
+# Atlas 원고 규격
+
+## 교재 설정
+
+[atlas.yaml 스키마](../../atlas/atlas.schema.json)에서 필수 값은 `id`와 `title`입니다.
+
+```yaml
+id: photography
+title: Photography Atlas
+description: 같은 분수를 다르게 찍으며 노출을 익힙니다.
+language: ko
+theme: default
+preset: textbook
+features:
+  playground: true
+  notes: false
+```
+
+`language`는 HTML의 문서 언어입니다. 메뉴는 한국어로 표시합니다. 테마는 현재 TutorAtlas의 `default` 한 가지입니다. 프리셋의 기본 기능은 다음과 같습니다. `features`에 넣은 값이 우선합니다.
+
+| 프리셋 | 기본으로 켜지는 기능 |
+|---|---|
+| `textbook` | 아래 모든 기능 |
+| `handbook` | search, knowledgeMap, bookmark, notes, glossary |
+| `reference` | search, bookmark, glossary |
+| `tutorial` | search, bookmark, progress, notes, playground, quiz, resume |
+
+`search`는 검색, `knowledgeMap`은 지식맵, `glossary`는 개념 사전입니다. `bookmark`, `progress`, `notes`, `resume`은 북마크, 읽음 표시, 메모, 이어 읽기입니다. 같은 브라우저와 출처에서 교재 ID로 기록을 구분합니다. 다른 책을 복제할 때는 교재 ID를 변경하세요. 서로 다른 기기나 서버로 기록을 동기화하지 않습니다.
+
+`playground`는 선택형 실험, `quiz`는 이해 확인 블록의 표시 여부입니다. 해당 블록이 없으면 메뉴도 숨깁니다. 기능을 꺼도 블록의 원고 형식은 검사합니다. 새 교재의 실험은 원고에 정의한 선택지에 따라 설명을 바꿉니다. 임의 코드 실행이나 외부 모델 호출은 제공하지 않습니다.
+
+## 목차와 절
+
+한 파일이 한 절입니다. `content/01-절.md`, `content/01-장/01-절.md`, `content/01-부/01-장/01-절.md`를 지원합니다. 숫자 순서로 정렬하고 장 번호는 책 전체에 걸쳐 매깁니다. 파일과 폴더 이름은 `숫자-이름`으로 작성합니다.
+
+[절 머리말](../../atlas/section.schema.json)은 생략할 수 있습니다. 제목은 머리말, 본문의 첫 H1, 파일명 순으로 정합니다. 절 ID를 생략하면 파일명에서 순서 번호와 확장자를 뺀 이름을 사용합니다. 공백은 하이픈으로 바뀝니다. 교재와 절 ID에는 한글을 비롯한 문자, 숫자, 밑줄, 하이픈을 씁니다.
+
+```yaml
+---
+id: shutter-speed
+title: 셔터 속도
+subtitle: Shutter speed
+summary: 물방울을 찍을 때 노출 시간에 따라 궤적 길이가 달라진다.
+related: [aperture]
+applications: [fountain]
+---
+```
+
+`prerequisites`는 선수 지식, `related`는 관련 개념, `applications`는 응용할 절의 ID 목록입니다. 연결 대상은 같은 교재에 있어야 합니다. 선수 지식이 순환하면 검사가 실패합니다. 개념 사전은 `summary`가 없으면 본문 일부를 사용합니다.
+
+- 배포한 절은 `id`를 고정하세요. 번호가 바뀌어도 `#book/shutter-speed`와 학습 기록이 유지됩니다.
+- 다른 절은 `[조리개](#book/aperture)` 또는 원고 기준 상대 경로 `[조리개](02-조리개.md)`로 연결합니다. 링크는 절 단위로 이동합니다.
+- 로컬 이미지는 원고 기준 상대 경로로 지정합니다. `content/부/장/절.md`에서 교재 루트의 이미지는 `![분수](../../../assets/fountain.jpg)`입니다. `assets/` 또는 `content/`에서 참조한 이미지 파일만 복사합니다. 외부 URL은 접근 가능 여부를 검사하지 않습니다.
+- HTML은 텍스트로 표시합니다. 코드 펜스에 python, javascript, bash를 지정하면 구문을 강조합니다.
+
+## 설명과 실험 블록
+
+블록은 `:::이름`으로 시작하고 별도 줄의 `:::`로 끝냅니다. `definition`은 첫 줄에 용어를 쓰고 본문에 설명을 적습니다. 나머지는 YAML을 사용합니다.
+
+```markdown
+:::comparison
+title: 같은 분수를 두 가지 속도로 찍으면?
+subject: 물방울
+items:
+  - [1/1000초, 또렷한 점]
+  - [1/15초, 긴 궤적]
+caption: 카메라를 고정하고 같은 거리에서 찍었다.
+:::
+```
+
+| 블록 | 필요한 값 |
+|---|---|
+| `definition` | 첫 줄의 용어와 설명 문단 |
+| `comparison` | title, subject, items에 [조건, 결과] 목록. caption은 선택 |
+| `flow`, `steps` | title, items에 단계별 문자열 목록 |
+| `branch` | title, items에 [조건, 설명] 목록 |
+| `chart` | title, items에 [이름, 숫자] 목록 |
+| `sequence` | title, actors에 참여자 목록, messages에 [보낸 사람, 받는 사람, 내용] 목록 |
+| `experiment` | title, items에 [선택지, 선택했을 때의 설명] 목록 |
+| `quiz` | question, answer |
+| `reference` | title, url에 HTTP 또는 HTTPS 주소 |
+
+[사진 교재](../../examples/photography/content)와 [API 설계 노트](../../examples/handbook/content)에서 실제 원고를 확인할 수 있습니다.

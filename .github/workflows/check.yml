@@ -1,0 +1,23 @@
+# JunyoungJung · 2026-12-16
+name: Atlas
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 패키지 설치와 테스트
+        run: |
+          python -m pip install .
+          python -I -m unittest discover -s atlas_tests
+      - name: 예제 교재 빌드
+        run: |
+          atlas build examples/photography -o "$RUNNER_TEMP/photo"
+          atlas build examples/handbook -o "$RUNNER_TEMP/handbook"

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "JunyoungJung · 2026-12-16",
+  "title": "Atlas 교재 설정",
+  "type": "object",
+  "required": ["id", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "#/$defs/text" },
+    "title": { "$ref": "#/$defs/text" },
+    "description": { "type": "string", "default": "" },
+    "language": { "$ref": "#/$defs/text", "default": "ko" },
+    "theme": { "const": "default", "default": "default" },
+    "preset": {
+      "enum": ["textbook", "handbook", "reference", "tutorial"],
+      "default": "textbook"
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "search": { "type": "boolean" },
+        "knowledgeMap": { "type": "boolean" },
+        "bookmark": { "type": "boolean" },
+        "progress": { "type": "boolean" },
+        "notes": { "type": "boolean" },
+        "glossary": { "type": "boolean" },
+        "playground": { "type": "boolean" },
+        "quiz": { "type": "boolean" },
+        "resume": { "type": "boolean" }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

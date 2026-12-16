@@ -1,0 +1,31 @@
+/* JunyoungJung · 2026-12-14 */
+.toc-part{--toc-indent:16px;padding:2px 0 12px}
+.toc-part+.toc-part{border-top:1px solid var(--line);padding-top:12px}
+.toc-part a{display:flex;align-items:baseline;gap:8px;line-height:1.5;border-radius:8px;padding:8px;width:100%;word-break:keep-all;overflow-wrap:anywhere}
+.toc-part a:hover{background:var(--surface);color:var(--accent)}
+.toc-part a small{flex:0 0 30px;font-size:12px;letter-spacing:0;line-height:inherit;font-variant-numeric:tabular-nums}
+.toc-heading-link{color:var(--ink);font-size:15px;font-weight:720}
+.toc-heading-link small{color:var(--accent);font-weight:700}
+.toc-part .toc-chapter{margin-inline-start:var(--toc-indent);width:auto;color:var(--muted);font-size:13px;font-weight:530}
+.toc-chapter small{color:#8499b3;font-weight:500}
+.toc-part .current,.toc-chapter.current small{color:var(--accent);font-weight:680}
+.toc-sections{margin:1px 0 6px calc(1.5 * var(--toc-indent));padding-inline-start:calc(var(--toc-indent) / 2);box-shadow:inset 1px 0 var(--line)}
+.toc-sections a{font-size:13px;font-weight:470;color:var(--muted);padding:7px 8px}
+.toc-sections a small{color:var(--muted)}
+.toc-sections a[aria-current]{background:var(--surface);color:var(--accent);font-weight:680}
+.toc-sections a[aria-current] small{color:inherit;font-weight:600}
+.toc-sections i{color:var(--teal);margin-left:auto}
+.toc-sections i:empty{display:none}
+@media(max-width:900px){
+ .toc-part .toc-chapter,.toc-sections a{padding-block:10px;font-size:14px}
+}
+
+.toc-part a{border-radius:7px}
+.toc-part .current,.toc-chapter.current small,.toc-sections a[aria-current]{color:var(--accent)}
+.toc-chapter:not(.current),.toc-sections a:not([aria-current]){color:#42556d}
+.toc-chapter:not(.current) small,.toc-sections a:not([aria-current]) small{color:#5c6f88}
+.toc-heading-link{letter-spacing:-.025em}
+.toc-sections a[aria-current]{background:var(--tint);box-shadow:inset 3px 0 var(--accent);border-radius:2px 6px 6px 2px}
+
+.toc-part.toc-sections{margin:0;padding:0;box-shadow:none}
+.toc-part.toc-sections a small:last-child{margin-left:auto;flex-basis:auto}
