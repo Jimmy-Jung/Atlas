@@ -145,6 +145,87 @@ title: 머리말 제목
                 with self.assertRaisesRegex(ValueError, f"01-intro.md.*{error}"):
                     compile_book(self.root)
 
+    def test_code_block_includes_excerpt_from_registered_source_folder(self):
+        self.write("atlas.yaml", "id: example\ntitle: 예제 교재\nsources: [practice]\n")
+        self.write("practice/loop.py", """import json
+
+
+def run(messages):
+    while True:
+        reply = call(messages)
+        if reply["done"]:
+            return reply
+
+
+def call(messages):
+    return {"done": True, "text": "<끝>"}
+""")
+        self.write("practice/reply.json", '{"done": true}\n')
+        self.write("content/01-intro.md", """# 반복
+
+:::code
+file: practice/loop.py
+start: def run(
+end: return reply
+:::
+
+:::code
+file: practice/loop.py
+start: "reply = call"
+end: "if reply"
+:::
+
+:::code
+file: practice/loop.py
+start: def call(
+:::
+
+:::code
+file: practice/reply.json
+:::
+""")
+        html = compile_book(self.root)[0]["sections"][0]["html"]
+        self.assertIn("<figcaption>practice/loop.py · 4–8행</figcaption>", html)
+        self.assertIn('<pre><code class="language-python">def run(messages):\n    while True:', html)
+        self.assertNotIn("import json", html)
+        # 함수 안쪽만 가져오면 공통 들여쓰기를 없앤다.
+        self.assertIn("<figcaption>practice/loop.py · 6–7행</figcaption>", html)
+        self.assertIn('<code class="language-python">reply = call(messages)\nif reply', html)
+        # end를 생략하면 파일 끝까지 가져오고, 코드 안의 꺾쇠는 글자로 표시한다.
+        self.assertIn("<figcaption>practice/loop.py · 11–12행</figcaption>", html)
+        self.assertIn("&lt;끝&gt;", html)
+        self.assertIn("<figcaption>practice/reply.json</figcaption>", html)
+        self.assertIn('<code class="language-json">{&quot;done&quot;: true}\n</code>', html)
+
+    def test_code_block_rejects_unregistered_missing_and_ambiguous_sources(self):
+        self.write("atlas.yaml", "id: example\ntitle: 예제 교재\nsources: [practice]\n")
+        self.write("practice/loop.py", "value = 1\nvalue = 2\n")
+        self.write("practice/empty.py", "\n\n")
+        self.write("secret/key.py", "TOKEN = 'x'\n")
+        (self.root / "practice/alias.py").symlink_to(self.root / "secret/key.py")
+        for fields, error in [
+            ("file: secret/key.py", "sources에 등록한 폴더"),
+            ("file: practice/../secret/key.py", "sources에 등록한 폴더"),
+            ("file: ../outside.py", "교재 폴더 밖"),
+            ("file: practice/alias.py", "심볼릭 링크"),
+            ("file: practice/missing.py", "파일을 찾을 수 없습니다"),
+            ("file: practice/empty.py", "비어 있습니다"),
+            ("file: practice/loop.py\nstart: value", "여러 줄에 있습니다"),
+            ("file: practice/loop.py\nstart: nothing", "찾을 수 없습니다"),
+            ("file: practice/loop.py\nstart: value = 1\nend: nothing", "end에 적은 문자열"),
+            ("file: practice/loop.py\nlines: 1-2", "지원하지 않는 필드"),
+        ]:
+            with self.subTest(fields=fields):
+                self.write("content/01-intro.md", f":::code\n{fields}\n:::\n")
+                with self.assertRaisesRegex(ValueError, f"01-intro.md 본문 1행 ::: code 블록.*{error}"):
+                    compile_book(self.root)
+        self.write("content/01-intro.md", "# 소개")
+        for sources in ("[practice/loop]", "[.git]", "[practice, practice]", "practice"):
+            with self.subTest(sources=sources):
+                self.write("atlas.yaml", f"id: example\ntitle: 예제 교재\nsources: {sources}\n")
+                with self.assertRaisesRegex(ValueError, "atlas.yaml의 sources"):
+                    compile_book(self.root)
+
     def test_rejects_non_image_assets(self):
         self.write("assets/source.html", "<script>doSomething()</script>")
         self.write("content/01-intro.md", "![잘못된 이미지](../assets/source.html)")

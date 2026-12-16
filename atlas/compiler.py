@@ -313,11 +313,41 @@ def _validate_relations(sections: list[SectionSource], root: Path):
         raise ValueError(f"{by_id[cycle[0]]}: 선수 지식이 순환합니다. {' → '.join(cycle)}") from error
 
 
+def load_config(root: Path) -> dict:
+    """atlas.yaml을 읽고 검사한다. 빌드, 출력 경로 보호, 미리보기 감시가 같은 설정을 쓴다."""
+    config_path = _local_path(root, root, "atlas.yaml", "atlas.yaml")
+    config = _load_yaml(_read_text(config_path, "atlas.yaml"), "atlas.schema.json", "atlas.yaml")
+    for name in config.get("sources", []):
+        if name.startswith(".") or "/" in name or "\\" in name:
+            raise ValueError(f"atlas.yaml의 sources: 교재 바로 아래의 폴더 이름을 입력해 주세요. {name}")
+    return config
+
+
+def _source_reader(root: Path, sources: list[str]):
+    """code 블록이 atlas.yaml의 sources에 등록한 폴더의 파일만 읽게 한다."""
+
+    def read_source(name: str) -> str:
+        path = _local_path(root, root, name, "file")
+        folders = path.relative_to(root).parts[:1]
+        if not folders or folders[0] not in sources:
+            raise ValueError(f"file: atlas.yaml의 sources에 등록한 폴더의 파일만 가져올 수 있습니다. {name}")
+        if not path.is_file():
+            raise ValueError(f"file: 파일을 찾을 수 없습니다. {name}")
+        try:
+            return path.read_text(encoding="utf-8")
+        except UnicodeError as error:
+            raise ValueError(f"file: UTF-8 텍스트 파일만 가져올 수 있습니다. {name}") from error
+        except OSError as error:
+            raise ValueError(f"file: 파일을 읽을 수 없습니다. {name}") from error
+
+    return read_source
+
+
 def compile_book(root: Path) -> tuple[dict, dict[str, bytes]]:
     """atlas.yaml과 content/를 읽고 교재 데이터와 참조한 이미지 바이트를 돌려준다."""
     root = root.resolve()
-    config_path = _local_path(root, root, "atlas.yaml", "atlas.yaml")
-    config = _load_yaml(_read_text(config_path, "atlas.yaml"), "atlas.schema.json", "atlas.yaml")
+    config = load_config(root)
+    read_source = _source_reader(root, config.get("sources", []))
     book_id = _identifier(config["id"], "atlas.yaml")
     preset = config.get("preset", "textbook")
     features = {name: name in PRESETS[preset] for name in FEATURES}
@@ -355,7 +385,7 @@ def compile_book(root: Path) -> tuple[dict, dict[str, bytes]]:
         previous_part, previous_chapter = part, (part, chapter)
         section_number += 1
 
-        env = {"source": location}
+        env = {"source": location, "read_source": read_source}
         try:
             tokens = markdown.parse(body, env)
         except ValueError as error:

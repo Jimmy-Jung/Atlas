@@ -2,7 +2,9 @@
 
 import math
 import re
+import textwrap
 from html import escape
+from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 import yaml
@@ -206,6 +208,54 @@ def _experiment(fields):
     return _figure("experiment", fields["title"], body)
 
 
+# 읽기 화면이 구문을 강조하는 언어만 확장자로 연결한다. 나머지는 일반 글자로 보여 준다.
+_CODE_LANGUAGES = {".py": "python", ".js": "javascript", ".mjs": "javascript", ".sh": "bash", ".json": "json"}
+
+
+def _excerpt(lines, start, end):
+    """start가 있는 줄부터 end가 있는 줄까지를 (첫 줄 위치, 끝 줄 다음 위치)로 돌려준다."""
+    first, stop = 0, len(lines)
+    if start is not None:
+        matches = [index for index, line in enumerate(lines) if start in line]
+        if len(matches) != 1:
+            problem = "여러 줄에 있습니다" if matches else "찾을 수 없습니다"
+            raise ValueError(f"start에 적은 문자열이 {problem}. 한 줄에만 있는 문자열을 적어 주세요.")
+        first = matches[0]
+    if end is not None:
+        # start 줄에도 같은 문자열이 있을 수 있으므로 그다음 줄부터 찾는다.
+        search_from = first + 1 if start is not None else 0
+        matches = [index for index in range(search_from, len(lines)) if end in lines[index]]
+        if not matches:
+            raise ValueError("end에 적은 문자열을 start 줄 뒤에서 찾을 수 없습니다.")
+        stop = matches[0] + 1
+    return first, stop
+
+
+def _code(fields, read_source):
+    """실습 파일에서 코드를 가져온다. 줄 번호 대신 문자열로 범위를 정해 코드가 바뀌어도 위치가 유지된다."""
+    if read_source is None:
+        raise ValueError("atlas.yaml이 있는 교재의 원고에서만 사용할 수 있습니다.")
+    name = _text(fields["file"], "file")
+    start = _text(fields["start"], "start") if "start" in fields else None
+    end = _text(fields["end"], "end") if "end" in fields else None
+
+    lines = read_source(name).splitlines()
+    first, stop = _excerpt(lines, start, end)
+    code = textwrap.dedent("\n".join(lines[first:stop])).strip("\n")
+    if not code.strip():
+        raise ValueError("가져올 코드가 비어 있습니다.")
+
+    whole_file = (first, stop) == (0, len(lines))
+    caption = name if whole_file else f"{name} · {first + 1}–{stop}행"
+    language = _CODE_LANGUAGES.get(PurePosixPath(name).suffix.lower())
+    language_class = f' class="language-{language}"' if language else ""
+    # Markdown 코드 펜스와 같은 구조로 만들어 읽기 화면이 같은 방식으로 강조한다.
+    return (
+        f'<figure class="atlas-code"><figcaption>{escape(caption)}</figcaption>'
+        f"<pre><code{language_class}>{escape(code)}\n</code></pre></figure>"
+    )
+
+
 _BLOCKS = {
     "comparison": (_comparison, ("title", "subject", "items"), ("caption",)),
     "quiz": (_quiz, ("question", "answer"), ()),
@@ -221,13 +271,16 @@ _FEATURES = {"quiz": "quiz", "experiment": "playground"}
 _HEADER = re.compile(r":::[ \t]*([\w-]+)(?:[ \t]+(.*))?")
 
 
-def _render_block(kind, argument, body):
+def _render_block(kind, argument, body, env):
     if kind == "definition":
         return _definition(argument, body)
-    if kind not in _BLOCKS:
+    if kind not in _BLOCKS and kind != "code":
         raise ValueError("지원하지 않는 블록 유형입니다.")
     if argument:
         raise ValueError("블록의 여는 줄에는 유형만 적어 주세요.")
+    if kind == "code":
+        # 파일을 읽는 함수는 교재 폴더를 아는 컴파일러가 env에 넣어 준다.
+        return _code(_fields(body, ("file",), ("start", "end")), env.get("read_source"))
     render, required, optional = _BLOCKS[kind]
     return render(_fields(body, required, optional))
 
@@ -266,7 +319,7 @@ def install_blocks(md: MarkdownIt, features: dict) -> None:
 
         body = state.getLines(start + 1, closing, indentation, False)
         try:
-            content = _render_block(kind, argument, body)
+            content = _render_block(kind, argument, body, state.env)
         except ValueError as error:
             raise ValueError(f"{start + 1}행 ::: {kind} 블록: {error}") from error
 

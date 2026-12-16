@@ -34,6 +34,29 @@ class StaticSite(unittest.TestCase):
             with self.assertRaises(ValueError):
                 source_snapshot(root)
 
+    def test_book_sources_are_watched_and_protected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "atlas.yaml").write_text("id: test\ntitle: 제목\nsources: [practice]\n", encoding="utf-8")
+            practice = root / "practice"
+            practice.mkdir()
+            example = practice / "loop.py"
+            example.touch()
+            self.assertIn(example, source_snapshot(root))
+            with self.assertRaises(ValueError):
+                output_path(root, practice / "site")
+
+    def test_every_imported_module_is_published(self):
+        site = build_site(ROOT / "examples/handbook")
+        for name, body in site.items():
+            if not name.endswith(".js"):
+                continue
+            for module in re.findall(r"from '\./([\w.-]+\.js)", body.decode()):
+                with self.subTest(importer=name, module=module):
+                    self.assertIn(module, site)
+        self.assertIn("highlight-json.min.js", site["code-block.js"].decode())
+        self.assertIn('<code class=\\"language-json\\">', site["book-data.js"].decode())
+
     def test_shared_assets_cannot_be_overwritten(self):
         with self.assertRaisesRegex(ValueError, "style.css"):
             assemble_site(title="test", head="", files={"style.css": ""})

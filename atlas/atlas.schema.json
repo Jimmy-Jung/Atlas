@@ -15,6 +15,12 @@
       "enum": ["textbook", "handbook", "reference", "tutorial"],
       "default": "textbook"
     },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" },
+      "uniqueItems": true,
+      "default": []
+    },
     "features": {
       "type": "object",
       "additionalProperties": false,

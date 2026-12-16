@@ -332,7 +332,7 @@ function toggleBookmark() {
 
 const codeLanguages = new Map([
  ['python', 'python'], ['py', 'python'], ['javascript', 'javascript'], ['js', 'javascript'],
- ['bash', 'bash'], ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash']
+ ['bash', 'bash'], ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash'], ['json', 'json']
 ])
 function sectionArticle(section) {
  const article = document.createElement('article')

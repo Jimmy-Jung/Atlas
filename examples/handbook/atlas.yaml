@@ -2,3 +2,4 @@
 id: api-handbook
 title: API 설계 노트
 preset: handbook
+sources: [samples]

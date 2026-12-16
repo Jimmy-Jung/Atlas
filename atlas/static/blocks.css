@@ -48,6 +48,21 @@
   text-underline-offset: .18em;
 }
 
+.atlas-code {
+  margin: 1.4rem 0;
+}
+
+.atlas-code figcaption {
+  margin-bottom: .35rem;
+  color: var(--muted);
+  font: 600 13px/1.5 ui-monospace, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.atlas-code pre {
+  margin: 0;
+}
+
 .atlas-comparison .atlas-comparison-subject {
   margin: 0 0 .9rem;
   padding: .65rem;

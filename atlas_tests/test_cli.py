@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 import time
 import unittest
 from urllib.error import HTTPError
@@ -100,6 +101,37 @@ class CliTests(unittest.TestCase):
         self.assertFalse(old.exists())
         self.assertEqual(edited.read_text(), "local edit")
         self.assertEqual((output / "notes.txt").read_text(), "local notes")
+
+    def test_dev_answers_every_request_of_a_simultaneous_burst(self):
+        """브라우저는 페이지를 열 때 CSS와 JS를 동시에 요청한다. 하나라도 끊기면 화면이 비어 보인다."""
+        self.atlas("init", self.book)
+        preview = subprocess.Popen(
+            [sys.executable, "-B", "-m", "atlas", "dev", str(self.book), "--port", "0"],
+            cwd=self.directory, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        try:
+            url = preview.stdout.readline().split()[-1]
+            count = 40
+            start_together = threading.Barrier(count)
+            results = []
+
+            def request():
+                start_together.wait()
+                try:
+                    with urlopen(url + "reader.js", timeout=5) as response:
+                        results.append(response.status)
+                except OSError as error:
+                    results.append(type(error).__name__)
+
+            threads = [threading.Thread(target=request) for _ in range(count)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            self.assertEqual(results, [200] * count)
+        finally:
+            preview.terminate()
+            preview.communicate(timeout=5)
 
     def test_dev_reload_recovers_from_validation_errors(self):
         self.atlas("init", self.book, "--title", "미리보기 교재")

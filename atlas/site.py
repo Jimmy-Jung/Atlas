@@ -11,7 +11,8 @@ PACKAGE = Path(__file__).parent
 SHARED = PACKAGE / "shared"
 STYLES = ("style", "visual", "guide", "book", "workspace", "loop-demo", "outline")
 MODULES = ("html", "icons", "shelf", "scroll-reader", "code-block",
-           "highlight-core.min", "highlight-bash.min", "highlight-javascript.min", "highlight-python.min")
+           "highlight-core.min", "highlight-bash.min", "highlight-javascript.min", "highlight-json.min",
+           "highlight-python.min")
 
 
 def version_assets(files):
@@ -89,6 +90,15 @@ def project_options(root: Path) -> dict:
     ):
         raise ValueError("tool.atlas.sources에는 프로젝트 바로 아래의 폴더 이름을 입력하세요.")
     return options
+
+
+def source_folders(root: Path) -> list[str]:
+    """원고 폴더 밖에서 교재가 읽는 폴더 이름. 출력 경로 보호와 미리보기 감시에 쓴다."""
+    if (root / "atlas.yaml").is_file():
+        from .compiler import load_config
+
+        return load_config(root.resolve()).get("sources", [])
+    return project_options(root).get("sources", [])
 
 
 def build_site(root: Path) -> dict[str, bytes]:

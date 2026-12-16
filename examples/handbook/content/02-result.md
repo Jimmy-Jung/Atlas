@@ -8,6 +8,10 @@ prerequisites: [request]
 
 검색에 성공한 경우에는 결과가 없어도 목록을 반환하기로 정했다. 앱에서는 목록의 길이로 안내 문구를 선택한다.
 
+:::code
+file: samples/empty-result.json
+:::
+
 ```javascript
 function message(books) {
   return books.length ? `검색 결과 ${books.length}권` : "다른 검색어를 입력해 보세요."

@@ -19,7 +19,7 @@ from uuid import uuid4
 import yaml
 
 from .compiler import ID_PATTERN, PRESETS
-from .site import build_site, project_options
+from .site import build_site, source_folders
 
 
 MANIFEST = ".atlas-output.json"
@@ -101,7 +101,7 @@ def is_within(path: Path, directory: Path) -> bool:
 
 def output_path(root: Path, path: Path) -> Path:
     path = directory_path(path)
-    protected = ("content", "assets", "docs", "atlas", "atlas_tests", ".git", *project_options(root).get("sources", []))
+    protected = ("content", "assets", "docs", "atlas", "atlas_tests", ".git", *source_folders(root))
     source_locations = [root / name for name in protected]
     if is_within(root, path) or any(
         is_within(path, source) or is_within(path, source.resolve()) for source in source_locations
@@ -233,7 +233,7 @@ def source_snapshot(root: Path) -> dict[Path, tuple[int, int, int]]:
     watched = [root / name for name in ("atlas.yaml", "content", "assets")]
     if not (root / "atlas.yaml").is_file():
         watched.append(root / "pyproject.toml")
-        watched.extend(root / name for name in project_options(root).get("sources", []))
+    watched.extend(root / name for name in source_folders(root))
     snapshot = {}
     for watched_path in watched:
         paths = [watched_path]
@@ -251,6 +251,9 @@ def source_snapshot(root: Path) -> dict[Path, tuple[int, int, int]]:
 
 
 class PreviewServer(ThreadingHTTPServer):
+    # 브라우저는 페이지를 열 때 CSS와 JS를 동시에 요청한다. 기본값 5로는 대기열이 넘쳐 일부 연결이 끊긴다.
+    request_queue_size = 128
+
     def __init__(self, root: Path, port: int):
         super().__init__(("127.0.0.1", port), PreviewRequest)
         self.root = root

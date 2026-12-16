@@ -96,6 +96,7 @@ class AuthoringBlocks(unittest.TestCase):
             (document("sequence", "title: 교환\nactors: [튜터]\nmessages: [[학습자, 튜터, 질문]]"),
              "actors에 있어야"),
             (document("chart", 'title: 점수\nitems: [[빈 점수, .inf]]'), "유한한 숫자"),
+            (document("code", "file: practice/loop.py"), "atlas.yaml이 있는 교재"),
         ]
         for source, reason in fixtures:
             with self.subTest(reason=reason):
