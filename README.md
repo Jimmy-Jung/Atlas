@@ -2,7 +2,28 @@
 
 # Atlas
 
-Markdown으로 교재를 작성하면 목차, 검색, 지식맵, 북마크와 이어 읽기를 갖춘 정적 웹사이트를 만듭니다. [사진 교재](examples/photography)와 [API 설계 노트](examples/handbook)는 같은 화면에서 서로 다른 기능 구성을 사용합니다.
+Markdown 원고를 목차, 검색, 지식맵, 북마크와 이어 읽기를 갖춘 정적 교재 사이트로 만듭니다. 서버나 데이터베이스 없이 정적 호스팅에 올려 읽습니다.
+
+![TutorAtlas 1.1절 읽기 화면. 왼쪽에 부·장·절 목차와 '197절 중 0절 읽음', 위쪽에 검색·글자 크기·북마크·집중 읽기·학습 도구 버튼, 가운데에 토큰 분할 도식과 개념 정의가 있는 본문이 보인다.](docs/images/tutoratlas-reader.png)
+
+Atlas 화면으로 출판한 [TutorAtlas](https://jimmy-jung.github.io/TutorAtlas/) 1.1절입니다. 왼쪽 목차와 읽은 절 수, 위쪽의 읽기 도구, 본문의 개념 정의 서식은 Atlas가 제공합니다. 197절 분량의 교재도 같은 목차와 도구로 읽습니다.
+
+## Markdown만으로 만드는 교재
+
+![Atlas 예제 사진 교재 1.1절 '셔터 속도' 화면. TutorAtlas와 같은 위치에 목차, 읽기 도구, 개념 정의가 있고 위쪽 탭에는 교재 이름만 있다.](docs/images/photography-reader.png)
+
+`atlas.yaml`과 `content/`만 있는 [사진 교재](examples/photography)를 빌드한 화면입니다. 목차, 읽기 도구, 개념 정의의 위치가 TutorAtlas와 같습니다. 두 화면의 차이는 위쪽 탭에 있습니다. TutorAtlas의 **근거 찾기**, **입문 수업**, **실전 프로젝트** 탭과 실습 패널은 TutorAtlas가 직접 만든 화면입니다. `atlas.yaml`로 만든 교재의 위쪽 탭에는 교재 제목만 표시됩니다.
+
+읽기 기능은 `atlas.yaml`의 `preset`으로 고르고, `features`에서 하나씩 켜거나 끕니다.
+
+| preset | 켜지는 기능 |
+| --- | --- |
+| `textbook` (기본) | 검색, 지식맵, 개념 사전, 북마크, 읽음 표시, 메모, 이어 읽기, 실험, 퀴즈 |
+| `handbook` | 검색, 지식맵, 개념 사전, 북마크, 메모 |
+| `reference` | 검색, 개념 사전, 북마크 |
+| `tutorial` | 검색, 북마크, 읽음 표시, 메모, 이어 읽기, 실험, 퀴즈 |
+
+북마크, 읽음 표시, 메모는 읽는 사람의 브라우저에 교재 ID별로 저장됩니다. 다른 기기와 동기화되지 않습니다. [API 설계 노트](examples/handbook)는 `handbook` 구성의 예제입니다.
 
 ## 새 교재 만들기
 
@@ -22,12 +43,22 @@ atlas check
 atlas build
 ```
 
-생성된 `site/`를 정적 호스팅에 올립니다. [첫 교재 작성 안내](docs/atlas/README.md)와 [원고·블록 규격](docs/atlas/format.md)에서 그림, 퀴즈와 실험을 추가하는 방법을 확인하세요. Codex와 Claude에서 [atlas-author](skills/atlas-author/SKILL.md)를 사용할 수 있습니다.
+생성된 `site/`를 정적 호스팅에 올립니다. [첫 교재 작성 안내](docs/atlas/README.md)와 [원고·블록 규격](docs/atlas/format.md)에서 그림, 퀴즈, 실험, 실습 코드 가져오기를 추가하는 방법을 확인하세요. Codex와 Claude에서 [atlas-author](skills/atlas-author/SKILL.md)를 사용할 수 있습니다.
+
+## TutorAtlas처럼 화면 확장하기
+
+![TutorAtlas 통합 검색 창에 '토큰'을 입력한 화면. 결과마다 '교재 1.1', '개념 사전', '입문 수업' 같은 종류 표시가 붙어 있다.](docs/images/tutoratlas-search.png)
+
+Atlas 기본 화면의 통합 검색은 절 제목과 본문을 찾습니다. TutorAtlas는 자체 읽기 화면에서 개념 사전과 입문 수업까지 함께 찾습니다. 이처럼 자체 원고와 실습을 유지하면서 Atlas의 화면 골격, 스타일, 목차, 코드 강조를 가져다 쓰려면 출판 함수를 등록합니다.
+
+1. `pyproject.toml`의 `[project.entry-points."atlas.publishers"]`에 출판 함수를 등록합니다.
+2. `[tool.atlas]`의 `publisher`에 등록 이름을, `sources`에 추가 원본 폴더 목록을 지정합니다.
+3. 출판 함수는 프로젝트 경로를 받아 `atlas.assemble_site(title=..., head=..., files=...)`로 정적 파일을 반환합니다. `head`는 문서 시작부터 `</head>`까지의 HTML이고 `files`는 교재별 파일 이름과 텍스트의 사전입니다.
+
+같은 폴더에 `atlas.yaml`이 있으면 등록한 출판 함수 대신 기본 Markdown 생성기를 사용합니다.
 
 ## 패키지 개발
 
 이 저장소에서 `uv run atlas dev examples/photography`로 예제를 엽니다. `uv run python -I -m unittest discover -s atlas_tests`로 설치된 패키지를 검사합니다.
-
-[TutorAtlas](https://github.com/Jimmy-Jung/TutorAtlas)는 자체 원고와 실습을 유지하면서 공통 화면을 사용합니다. 이와 같은 프로젝트는 `pyproject.toml`의 `[project.entry-points."atlas.publishers"]`에 출판 함수를 등록합니다. `[tool.atlas]`의 `publisher`에 등록 이름을, `sources`에 추가 원본 폴더 목록을 지정합니다. 설치한 함수는 프로젝트 경로를 받아 `atlas.assemble_site(title=..., head=..., files=...)`로 정적 파일을 반환합니다. `head`는 문서 시작부터 `</head>`까지의 HTML이고 `files`는 교재별 파일 이름과 텍스트의 사전입니다. `atlas.yaml`이 있으면 기본 Markdown 생성기가 우선합니다.
 
 코드는 [MIT](LICENSE), 예제 원고는 [CC BY 4.0](LICENSE-CONTENT), Highlight.js는 [BSD 3-Clause](atlas/shared/highlight.LICENSE.md)를 따릅니다.
