@@ -188,6 +188,22 @@ def _reference(fields):
     raise ValueError("url에는 HTTP(S) 주소만 사용할 수 있습니다.")
 
 
+def _cycle(fields):
+    """위에서 아래로 단계를 읽고 마지막 단계에서 첫 단계로 돌아오는 반복문."""
+    nodes = list(_pairs(fields["items"]))
+    if len(nodes) < 2:
+        raise ValueError("반복에는 단계가 두 개 이상 필요합니다.")
+    rows = []
+    for label, body in nodes:
+        rows.append(f'<li><b>{label}</b><span>{escape(_text(body, "단계 설명"))}</span></li>')
+    repeat = escape(_text(fields["repeat"], "repeat"))
+    stop = escape(_text(fields["stop"], "stop"))
+    return _figure("cycle", fields["title"], (
+        f'<ol>{"".join(rows)}</ol><div class="atlas-cycle-results">'
+        f'<span><b>↩ 반복</b> {repeat}</span><span><b>종료</b> {stop}</span></div>'
+    ), _text(fields["caption"], "caption") if "caption" in fields else None)
+
+
 def _experiment(fields):
     choices = []
     feedback = []
@@ -257,6 +273,7 @@ def _code(fields, read_source):
 
 
 _BLOCKS = {
+    "cycle": (_cycle, ("title", "items", "repeat", "stop"), ("caption",)),
     "comparison": (_comparison, ("title", "subject", "items"), ("caption",)),
     "quiz": (_quiz, ("question", "answer"), ()),
     "flow": (lambda fields: _ordered(fields, "flow", "block-flow"), ("title", "items"), ()),
@@ -272,6 +289,10 @@ _HEADER = re.compile(r":::[ \t]*([\w-]+)(?:[ \t]+(.*))?")
 
 
 def _render_block(kind, argument, body, env):
+    if kind in ("summary", "warning"):
+        label = argument or ("요약" if kind == "summary" else "주의")
+        return (f'<aside class="atlas-note atlas-{kind}"><b>{escape(label)}</b>'
+                f'<p>{escape(_text(body, "본문"))}</p></aside>')
     if kind == "definition":
         return _definition(argument, body)
     if kind not in _BLOCKS and kind != "code":

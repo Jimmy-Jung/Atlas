@@ -107,3 +107,24 @@ html:has(.book-mode){overflow-anchor:none}
 #book-tools p{color:#455a74}
 .book-practice{display:flex;margin:-18px 0 22px auto}
 @media print{.book-mode #book-tools,.book-practice{display:none}}
+
+/* 서문과 학습 도구 */
+.toc-intro{display:block;padding:9px 8px;margin-bottom:6px;font-size:15px;font-weight:650;border-radius:2px 6px 6px 2px}
+.toc-intro:hover,.toc-intro[aria-current]{background:var(--tint);color:var(--accent)}
+.toc-intro[aria-current]{box-shadow:inset 3px 0 var(--accent)}
+.book-mode #page-controls :is(#open-tools,#book-star)[hidden]{display:none}
+.book-intro blockquote{margin:22px 0;padding:2px 0 2px 17px;border-left:3px solid var(--accent);font-size:calc(var(--text-size) + 2px);line-height:1.65;font-weight:650;color:var(--blue-ink)}
+.book-intro>.textlink{margin:10px 0 16px}
+#book-tools .book-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:0 5px}
+#book-tools .book-tabs button{height:36px}
+.textbook.book-intro blockquote p{margin:0;font:inherit;color:inherit;letter-spacing:inherit}
+
+/* 학습 도구에서 여는 기초 지식 */
+.book-basics{width:min(960px,94vw);padding:0;overflow:hidden}
+.book-basics header{padding:10px 20px;border-bottom:1px solid var(--line)}
+.basics-content{padding:0 clamp(16px,4vw,32px) 24px;overflow:auto;overscroll-behavior:contain;max-height:calc(85dvh - 56px)}
+.basics-list{display:grid;gap:8px;margin-top:20px}
+.basics-list b{font-size:14px;color:var(--muted)}
+.basics-list a{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;line-height:1.5;color:var(--blue-ink)}
+.basics-list a:hover{background:var(--tint)}
+html:has(.book-basics[open]){overflow:hidden}

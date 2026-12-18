@@ -14,6 +14,8 @@ Atlas 화면으로 출판한 [TutorAtlas](https://jimmy-jung.github.io/TutorAtla
 
 `atlas.yaml`과 `content/`만 있는 [사진 교재](examples/photography)를 빌드한 화면입니다. 목차, 읽기 도구, 개념 정의의 위치가 TutorAtlas와 같습니다. 두 화면의 차이는 위쪽 탭에 있습니다. TutorAtlas의 **근거 찾기**, **입문 수업**, **실전 프로젝트** 탭과 실습 패널은 TutorAtlas가 직접 만든 화면입니다. `atlas.yaml`로 만든 교재의 위쪽 탭에는 교재 제목만 표시됩니다.
 
+절마다 필요한 내용을 자유롭게 구성합니다. 일반 Markdown만으로도 출판할 수 있고, 정의·그림·실험·퀴즈는 설명에 도움이 되는 위치에 원하는 만큼 넣습니다. `intro: intro.md`를 설정하면 진도에 포함되지 않는 서문이 열립니다. 서문과 학습 경로를 이어 읽으려면 [도입부 목록](docs/atlas/format.md#도입부)을 설정합니다.
+
 읽기 기능은 `atlas.yaml`의 `preset`으로 고르고, `features`에서 하나씩 켜거나 끕니다.
 
 | preset | 켜지는 기능 |
@@ -53,7 +55,22 @@ Atlas 기본 화면의 통합 검색은 절 제목과 본문을 찾습니다. Tu
 
 1. `pyproject.toml`의 `[project.entry-points."atlas.publishers"]`에 출판 함수를 등록합니다.
 2. `[tool.atlas]`의 `publisher`에 등록 이름을, `sources`에 추가 원본 폴더 목록을 지정합니다.
-3. 출판 함수는 프로젝트 경로를 받아 `atlas.assemble_site(title=..., head=..., files=...)`로 정적 파일을 반환합니다. `head`는 문서 시작부터 `</head>`까지의 HTML이고 `files`는 교재별 파일 이름과 텍스트의 사전입니다.
+3. 출판 함수는 프로젝트 경로를 받아 정적 파일 이름과 바이트의 사전을 반환합니다. 원고 형식에 맞춰 아래 두 방법 중 하나를 선택합니다.
+
+**기본 리더를 확장하는 경우**에는 교재의 메뉴와 실습을 `reader-extension.js`에 정의합니다. 예를 들어 프로젝트 안의 `book/atlas.yaml`과 `book/content/`를 그대로 사용할 수 있습니다.
+
+```python
+from atlas import compile_book, reader_files
+
+def build_site(root):
+    book, assets = compile_book(root / "book")
+    files = {"reader-extension.js": (root / "web/reader-extension.js").read_text(encoding="utf-8")}
+    return reader_files(book, extensions=files) | assets
+```
+
+`reader-extension.js`에서 `export const extension = {}`으로 시작합니다. `search(section, add)`는 `add(주소, 분류, 제목, 검색할 글)`로 검색 결과를 보탭니다. `decorateArticle(article, section)`은 렌더링한 절을 받습니다. `groups`로 메뉴를 정하고 `pages`에 페이지별 함수를 등록할 수도 있습니다. `reader-extension.css`를 전달하면 기본 스타일 다음에 불러옵니다. 공통 파일 이름을 덮어쓰면 빌드가 실패합니다.
+
+**전용 원고와 리더를 유지하는 경우**에는 `atlas.assemble_site(title=..., head=..., files=...)`를 사용합니다. `head`는 문서 시작부터 `</head>`까지의 HTML이고 `files`는 교재별 파일 이름과 텍스트의 사전입니다. [reading-ui.js](atlas/shared/reading-ui.js)의 메뉴, 서문, 목차, 학습 도구를 필요한 곳에서 가져올 수 있습니다. 교재별 주소와 저장 형식은 그대로 유지할 수 있습니다.
 
 같은 폴더에 `atlas.yaml`이 있으면 등록한 출판 함수 대신 기본 Markdown 생성기를 사용합니다.
 

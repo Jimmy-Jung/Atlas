@@ -8,6 +8,20 @@
   "properties": {
     "id": { "$ref": "#/$defs/text" },
     "title": { "$ref": "#/$defs/text" },
+    "intro": { "$ref": "#/$defs/openingFile" },
+    "front_matter": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "file": { "$ref": "#/$defs/openingFile" }
+        }
+      }
+    },
+    "subtitle": { "type": "string" },
     "description": { "type": "string", "default": "" },
     "language": { "$ref": "#/$defs/text", "default": "ko" },
     "theme": { "const": "default", "default": "default" },
@@ -37,7 +51,9 @@
       }
     }
   },
+  "not": { "required": ["intro", "front_matter"] },
   "$defs": {
+    "openingFile": { "type": "string", "pattern": "^[^./\\\\][^/\\\\]*\\.md$" },
     "text": { "type": "string", "pattern": "\\S" }
   }
 }

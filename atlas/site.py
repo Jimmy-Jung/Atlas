@@ -10,7 +10,7 @@ from pathlib import Path
 PACKAGE = Path(__file__).parent
 SHARED = PACKAGE / "shared"
 STYLES = ("style", "visual", "guide", "book", "workspace", "loop-demo", "outline")
-MODULES = ("html", "icons", "shelf", "scroll-reader", "code-block",
+MODULES = ("html", "icons", "shelf", "scroll-reader", "reading-ui", "code-block",
            "highlight-core.min", "highlight-bash.min", "highlight-javascript.min", "highlight-json.min",
            "highlight-python.min")
 
@@ -54,9 +54,14 @@ def assemble_site(*, title: str, head: str, files: dict[str, str]) -> dict[str, 
     return {name: data.encode("utf-8") for name, data in shared.items()}
 
 
-def reader_files(book):
+def reader_files(book, *, extensions: dict[str, str] | None = None):
+    """기본 리더에 설치된 출판 모듈이 명시적으로 제공한 화면만 더한다."""
+    extensions = dict(extensions or {})
+    extensions.setdefault("reader-extension.js", "export const extension = {}\n")
     title = escape(book["title"])
     styles = "".join(f'<link rel="stylesheet" href="{name}.css">\n' for name in (*STYLES, "blocks", "reader"))
+    if "reader-extension.css" in extensions:
+        styles += '<link rel="stylesheet" href="reader-extension.css">\n'
     html = f"""<!doctype html>
 <html lang="{escape(book['language'])}">
 <head>
@@ -72,6 +77,9 @@ def reader_files(book):
     files = {"book-data.js": "export const book = " + json.dumps(book, ensure_ascii=False) + "\n"}
     for name in ("blocks.css", "reader.css", "reader.js", "blocks.js"):
         files[name] = (PACKAGE / "static" / name).read_text(encoding="utf-8")
+    if duplicates := files.keys() & extensions.keys():
+        raise ValueError(f"기본 리더 파일 이름이 겹칩니다. {', '.join(sorted(duplicates))}")
+    files.update(extensions)
     return assemble_site(title=book["title"], head=html, files=files)
 
 

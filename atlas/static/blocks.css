@@ -1,4 +1,23 @@
 /* JunyoungJung · 2026-12-16 */
+.atlas-note {
+  margin-block: 20px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+  padding: 13px 17px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.atlas-note b { color: var(--accent); }
+.atlas-note.atlas-warning { border-color: var(--amber); background: #fff7eb; }
+.atlas-warning b { color: var(--amber); }
+.atlas-cycle .drawing ol { padding: 0; margin: 0; list-style: none; text-align: center; }
+.atlas-cycle li span, .atlas-cycle-results span { display: block; }
+.atlas-cycle li { padding: 9px; background: white; border: 1px solid var(--line); border-radius: 8px; }
+.atlas-cycle li + li { margin-top: 26px; position: relative; }
+.atlas-cycle li + li::before { content: '↓'; position: absolute; inset: -27px 0 auto; color: var(--accent); }
+.atlas-cycle-results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; }
+.atlas-cycle-results b { color: var(--accent); margin-right: .5em; }
+.atlas-cycle-results span:last-child b { color: var(--teal); }
 .atlas-figure,
 .atlas-definition,
 .atlas-quiz {

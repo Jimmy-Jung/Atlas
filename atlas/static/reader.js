@@ -1,4 +1,6 @@
 // JunyoungJung · 2026-12-16
+import {createNavigation, introArticle, outline, toolPanel, bindBasics} from './reading-ui.js'
+import {extension} from './reader-extension.js'
 import {book} from './book-data.js'
 import {codeBlock} from './code-block.js'
 import {esc} from './html.js'
@@ -19,14 +21,24 @@ const dialog = $('#dialog')
 const mobile = matchMedia('(max-width:900px)')
 const compact = matchMedia('(max-width:1119px)')
 const {sections, features} = book
-const byId = new Map(sections.map(section => [section.id, section]))
-const positions = new Map(sections.map((section, index) => [section.id, index]))
+const frontMatter = book.frontMatter ?? (book.intro ? [book.intro] : [])
+const readingOrder = [...frontMatter, ...sections]
+const isOpening = item => frontMatter.includes(item)
+// 교재별 학습 메뉴에서 도입부를 별도 탭으로 열어도 연속 읽기 안에 머문다.
+const openingTabs = new Set(extension.frontMatterTabs ?? [])
+const openingRoutes = new Set([...openingTabs].map(id => '#' + encodeURIComponent(id)))
+const byId = new Map(readingOrder.map(section => [section.id, section]))
+const positions = new Map(readingOrder.map((section, index) => [section.id, index]))
 const firstSection = sections[0]
-const bookPath = (id, activity) => id == null ? '#book' : '#book/' + encodeURIComponent(id) + (activity ? '/' + activity : '')
+function bookPath(id, activity) {
+ if (id == null) return '#book'
+ if (openingTabs.has(id)) return '#' + encodeURIComponent(id)
+ return '#book/' + encodeURIComponent(id) + (activity ? '/' + activity : '')
+}
 const mapPath = id => '#map/' + encodeURIComponent(id)
 const headingButton = (id, icon, label) =>
- `<button class="icon" id="${id}" aria-label="${label}" title="${label}">${I(icon, 19)}</button>`
-const sectionTitle = section => esc(section.label + ' ' + section.title)
+ `<button class="icon" id="${id}"${id === 'atlas-search' ? ' data-action="search"' : ''} aria-label="${label}" title="${label}">${I(icon, 19)}</button>`
+const sectionTitle = section => esc([section.label, section.title].filter(Boolean).join(' '))
 const top = () => bar.offsetHeight
 
 const parts = new Map()
@@ -37,6 +49,10 @@ for (const section of sections) {
  if (!chapters.has(chapterNumber)) chapters.set(chapterNumber, {title: section.chapter, items: []})
  chapters.get(chapterNumber).items.push(section)
 }
+
+const outlineParts = [...parts].map(([number, part]) => ({
+ number, title: part.title, chapters: [...part.chapters].map(([number, chapter]) => ({number, ...chapter}))
+}))
 
 const blocks = {experiment: '.atlas-experiment', quiz: '.atlas-quiz'}
 const enabledBlock = {experiment: features.playground, quiz: features.quiz}
@@ -59,7 +75,7 @@ function sectionIndex(section) {
 }
 const hasActivity = Object.fromEntries(Object.keys(blocks).map(kind =>
  [kind, enabledBlock[kind] && sections.some(section => sectionIndex(section).activities[kind])]))
-const groups = [
+const groups = extension.groups ?? [
  {title: '학습', icon: 'book', pages: [['book', book.title]]},
  {title: '탐색', icon: 'map', pages: [
   features.knowledgeMap && ['map', '지식맵'],
@@ -75,7 +91,18 @@ const groups = [
  ].filter(Boolean)}
 ].filter(group => group.pages.length)
 const pageToGroup = new Map(groups.flatMap(group => group.pages.map(([page]) => [page, group])))
-const groupRoutes = new Map()
+for (const id of openingTabs) {
+ if (id === 'book' || !isOpening(byId.get(id)) || !pageToGroup.has(id) || pageToGroup.get(id) !== pageToGroup.get('book')) {
+  throw Error('학습 메뉴와 도입부에 같은 ID가 필요합니다. ' + id)
+ }
+}
+const aliases = extension.aliases ?? {}
+for (const [alias, target] of Object.entries(aliases)) {
+ if (pageToGroup.has(target)) pageToGroup.set(alias, pageToGroup.get(target))
+}
+const navigation = createNavigation(groups, book.title, {
+ aliases, help: extension.help ? headingButton('help', 'help', '사용 방법') : ''
+})
 const linked = ids => [...new Set(ids)].map(id => byId.get(id)).filter(Boolean)
 
 const keyPrefix = 'atlas-reader:v1:' + book.id + ':'
@@ -117,34 +144,26 @@ function store(key, value, feedback = false) {
  }
 }
 
-let current = features.resume ? byId.get(prefs.last) ?? firstSection : firstSection
+let current = byId.get(prefs.last) ?? readingOrder[0]
 let pager, page, route, nav, shelfQuery, here, toolTab, saveTimer
 const offsets = new Map()
 const openDetails = new Map()
-const toolTabs = [
+const toolTabs = (extension.tools ?? [
  hasActivity.experiment && ['experiment', 'lab', '실험'],
  hasActivity.quiz && ['quiz', 'cap', '퀴즈'],
  features.knowledgeMap && sections.some(section => section.prerequisites.length) && ['basics', 'book', '기초 지식'],
  (features.glossary || features.knowledgeMap) && ['words', 'blocks', '관련 개념'],
  features.notes && ['memo', 'pen', '메모']
-].filter(Boolean)
+]).filter(Boolean)
 history.scrollRestoration = 'manual'
 
 function searchButton() {
  return features.search ? headingButton('atlas-search', 'search', '통합 검색') : ''
 }
 function workspace(pageName, key) {
- const selected = pageToGroup.get(pageName)
- groupRoutes.set(selected, key)
- if (current) groupRoutes.set(pageToGroup.get('book'), bookPath(current.id))
- rail.innerHTML = `<img width="34" height="34" src="mark.svg" alt="${esc(book.title)}">
-  ${groups.map(group => `<a href="${groupRoutes.get(group) ?? '#' + group.pages[0][0]}"${group === selected ? ' aria-current="page"' : ''}>
-   ${I(group.icon, 21)}<span>${group.title}</span></a>`).join('')}`
- tabs.setAttribute('aria-label', selected.title + ' 메뉴')
- tabs.innerHTML = selected.pages.map(([id, title]) =>
-  `<a href="${id === 'book' && current ? bookPath(current.id) : '#' + id}"${id === pageName ? ' aria-current="page"' : ''}${id === 'book' ? ` title="${esc(title)}"` : ''}><span>${esc(title)}</span></a>`).join('')
- const active = tabs.querySelector('[aria-current]')
- if (tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2
+ const tab = pageName === 'book' && openingTabs.has(current?.id) ? current.id : pageName
+ const target = openingTabs.has(current?.id) ? readingOrder.find(item => !openingTabs.has(item.id)) : current
+ navigation.show(pageName, key, {book: bookPath(target?.id)}, tab)
 }
 function readCount() {
  return `${sections.length}절 중 ${read.size}절 읽음`
@@ -170,26 +189,15 @@ function updateHere() {
 }
 function drawOutline() {
  const query = normalize(shelfQuery?.value.trim() ?? '')
- const number = query.match(/^(\d+)\s*([부장])$/)
- const matches = section => {
-  if (number) return section[number[2] === '부' ? 'partNumber' : 'chapterNumber'] === Number(number[1])
-  return sectionIndex(section).outline.includes(query)
- }
  const chapterOffset = nav.querySelector('.toc-chapter.current')?.getBoundingClientRect().top
- nav.innerHTML = [...parts].map(([partNumber, part]) => {
-  const chapters = [...part.chapters].map(([chapterNumber, chapter]) => {
-   const active = chapterNumber === current.chapterNumber
-   const items = query ? chapter.items.filter(matches) : active ? chapter.items : []
-   if (query && !items.length) return ''
-   return `<a class="toc-chapter${active ? ' current' : ''}" href="${bookPath(chapter.items[0].id)}"><small>${chapterNumber}장</small><span>${esc(chapter.title)}</span></a>
-    ${items.length ? `<div class="toc-sections">${items.map(section => `<a href="${bookPath(section.id)}" data-section="${esc(section.id)}"${section === current ? ' aria-current="page"' : ''}>
-      <small>${esc(section.label)}</small><span>${esc(section.title)}</span><i>${features.progress ? readMark(section.id) : ''}</i></a>`).join('')}</div>` : ''}`
-  }).join('')
-  if (!chapters) return ''
-  const first = part.chapters.values().next().value.items[0]
-  return `<div class="toc-part"><a class="toc-heading-link${partNumber === current.partNumber ? ' current' : ''}" href="${bookPath(first.id)}">
-   <small>${partNumber}부</small><span>${esc(part.title)}</span></a>${chapters}</div>`
- }).join('') || '<p>일치하는 절이 없습니다.</p>'
+ const opening = frontMatter.filter(item => normalize(item.title).includes(query))
+  .map(item => `<a class="toc-intro" href="${bookPath(item.id)}"${current === item ? ' aria-current="page"' : ''}>${esc(item.title)}</a>`).join('')
+ nav.innerHTML = outline({
+  parts: outlineParts, activePart: current.partNumber, activeChapter: current.chapterNumber, query, opening,
+  matches: (item, q) => sectionIndex(item).outline.includes(q), href: item => bookPath(item.id),
+  link: item => `<a href="${bookPath(item.id)}" data-section="${esc(item.id)}"${item === current ? ' aria-current="page"' : ''}>
+   <small>${esc(item.label)}</small><span>${esc(item.title)}</span><i>${features.progress ? readMark(item.id) : ''}</i></a>`
+ })
  const chapter = nav.querySelector('.toc-chapter.current')
  if (query || chapterOffset == null || !chapter) nav.scrollTop = 0
  else nav.scrollTop += chapter.getBoundingClientRect().top - chapterOffset
@@ -250,6 +258,57 @@ function toolLinks(title, ids) {
   `<details><summary>${esc(section.title)}</summary><p>${esc(sectionIndex(section).summary)}</p>
   <a href="${bookPath(section.id)}" class="textlink">${esc(section.label)}절 읽기 ${I('arrow', 15)}</a></details>`).join('')}</div>`
 }
+function basicsMenu(section) {
+ const extra = extension.basics?.(section) ?? ''
+ const topics = linked(section.prerequisites)
+ if (!topics.length) return extra || '<p>등록된 선수 지식이 없습니다.</p>'
+ return extra + `<nav class="basics-list" aria-label="선수 지식"><b>선수 지식</b>
+  ${topics.map(item => `<a href="${bookPath(item.id)}">${sectionTitle(item)} ${I('chev', 16)}</a>`).join('')}</nav>`
+}
+function showBasics(content, link) {
+ const [route, raw] = link.hash.slice(1).split('/')
+ if (route !== 'book') return extension.showBasics(content, link)
+ const section = byId.get(decodeURIComponent(raw))
+ content.innerHTML = `<article class="reading textbook" data-lesson="${esc(section.id)}">
+  <h1>${sectionTitle(section)}</h1>${section.html}</article>`
+ restoreExperiments(content, section.id)
+}
+function activityHTML(section, selector) {
+ const template = document.createElement('template')
+ template.innerHTML = section.html
+ return [...template.content.querySelectorAll(selector)].map(node => node.outerHTML).join('')
+}
+
+// 기존 교재의 첫 실험 저장 키를 유지하며 같은 절의 다른 실험은 별도로 저장한다.
+function experimentKey(id, number) {
+ return 'experiment:' + id + (number ? ':' + number : '')
+}
+function restoreExperiments(root, id) {
+ root.querySelectorAll(blocks.experiment).forEach((figure, number) => {
+  const index = load(experimentKey(id, number))
+  if (Number.isInteger(index)) selectChoice(figure, index)
+ })
+}
+function selectChoice(figure, index) {
+ const choices = figure.querySelectorAll('[data-atlas-choice]')
+ if (!choices[index]) return
+ choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
+ figure.querySelectorAll('[data-atlas-feedback]').forEach((node, i) => { node.hidden = i !== index })
+}
+function saveExperiment(button) {
+ const parent = button.closest('[data-lesson],[data-book-id]')
+ if (!parent) return
+ const id = parent.dataset.lesson ?? parent.dataset.bookId
+ const number = [...parent.querySelectorAll(blocks.experiment)].indexOf(button.closest(blocks.experiment))
+ if (number < 0) return
+ const index = Number(button.dataset.atlasChoice)
+ store(experimentKey(id, number), index, true)
+ document.querySelectorAll('[data-lesson],[data-book-id]').forEach(node => {
+  if ((node.dataset.lesson ?? node.dataset.bookId) !== id) return
+  const figure = node.querySelectorAll(blocks.experiment)[number]
+  if (figure) selectChoice(figure, index)
+ })
+}
 function drawTools() {
  if (!toolTabs.length) return
  const {activities, summary} = sectionIndex(current)
@@ -260,9 +319,9 @@ function drawTools() {
  const view = {
   memo: () => `<textarea aria-label="이 절의 메모" placeholder="읽다가 떠오른 생각을 적어 보세요." maxlength="20000">${esc(notes.get(current.id) ?? '')}</textarea>
    <p data-note-status>이 브라우저에 자동 저장됩니다.</p>`,
-  basics: () => toolLinks('선수 지식', current.prerequisites) || '<p>등록된 선수 지식이 없습니다.</p>',
+  basics: () => basicsMenu(current),
   words: () => {
-   const related = toolLinks('관련 개념', current.related) + toolLinks('응용', current.applications)
+   const related = toolLinks('관련 개념', [...current.related, ...current.prerequisites]) + toolLinks('응용', current.applications)
    return (related || (summary ? `<p>${esc(summary)}</p>` : '')) +
     (features.knowledgeMap ? `<a class="textlink" href="${mapPath(current.id)}">지식맵에서 보기 ${I('arrow', 15)}</a>` : '')
   },
@@ -274,10 +333,13 @@ function drawTools() {
   return `<p>이 절에 등록된 ${kind === 'quiz' ? '퀴즈' : '실험'}가 없습니다.</p>
    <a class="textlink" href="#${kind === 'quiz' ? 'quiz' : 'lab'}">전체 목록 보기 ${I('arrow', 15)}</a>`
  }
- tools.innerHTML = `<header class="row spread"><b>학습 도구</b>${headingButton('close-tools', 'close', '학습 도구 접기')}</header>
-  <div class="book-tabs">${toolTabs.map(([key, icon, label]) =>
-   `<button data-tab="${key}" aria-pressed="${toolTab === key}">${I(icon, 15)}${label}</button>`).join('')}</div>
-  <div class="tool-body">${title}${view[toolTab]()}</div>`
+ const panel = toolTab === 'experiment' && activities.experiment
+  ? activityTools('experiment', '본문 실험으로 이동') + activityHTML(current, blocks.experiment)
+  : title + view[toolTab]()
+ tools.innerHTML = toolPanel(toolTabs, toolTab, panel)
+ if (toolTab === 'basics') bindBasics(tools, showBasics, 'a[href^="#foundations"],a[href^="#book/"]')
+ tools.querySelector('.tool-body').dataset.lesson = current.id
+ restoreExperiments(tools, current.id)
  if (toolTab === 'memo') {
   const id = current.id
   tools.querySelector('textarea').oninput = ({target}) => {
@@ -291,15 +353,31 @@ function drawTools() {
 
 function showSection(section) {
  const sameChapter = current?.chapterNumber === section.chapterNumber
+ const tabChanged = current !== section && (openingTabs.has(current?.id) || openingTabs.has(section.id))
  current = section
  route = bookPath(section.id)
- groupRoutes.set(pageToGroup.get('book'), route)
- rail.querySelector('[aria-current]').href = route
- tabs.querySelector('[aria-current]').href = route
- document.title = section.label + ' ' + section.title + ' · ' + book.title
- showPosition(section.label, section.title)
+ if (tabChanged) workspace('book', route)
+ else {
+  navigation.remember('book', route)
+  rail.querySelector('[aria-current]').href = route
+  tabs.querySelector('[aria-current]').href = route
+ }
+ document.title = [section.label, section.title].filter(Boolean).join(' ') + ' · ' + book.title
+ showPosition(section.label ?? '', section.title)
  const bookmark = $('#book-star')
- if (bookmark) bookmark.setAttribute('aria-pressed', bookmarks.has(section.id))
+ if (bookmark) {
+  bookmark.hidden = isOpening(section)
+  bookmark.setAttribute('aria-pressed', bookmarks.has(section.id))
+ }
+ const opener = $('#open-tools')
+ if (opener) opener.hidden = isOpening(section)
+ if (isOpening(section)) {
+  body.classList.remove('tools-pinned')
+  opener?.setAttribute('aria-expanded', 'false')
+  tools.replaceChildren()
+  drawOutline()
+  return
+ }
  if (sameChapter && nav.hasChildNodes() && !shelfQuery?.value.trim()) {
   nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
   nav.querySelector(`[data-section="${CSS.escape(section.id)}"]`)?.setAttribute('aria-current', 'page')
@@ -335,12 +413,21 @@ const codeLanguages = new Map([
  ['bash', 'bash'], ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash'], ['json', 'json']
 ])
 function sectionArticle(section) {
+ if (isOpening(section)) {
+  const next = readingOrder[positions.get(section.id) + 1]
+  const article = introArticle({
+   ...section, caption: [book.title, book.subtitle].filter(Boolean).join(' · '),
+   next: bookPath(next.id), nextTitle: [next.label, next.title].filter(Boolean).join(' ')
+  })
+  restoreExperiments(article, section.id)
+  return article
+ }
  const article = document.createElement('article')
  article.className = 'reading textbook'
  article.dataset.bookId = section.id
  article.setAttribute('aria-label', section.label + ' ' + section.title)
  const n = positions.get(section.id)
- const last = n === sections.length - 1
+ const last = n === readingOrder.length - 1
  if (last) article.classList.add('atlas-last-section')
  const side = (item, label, glyph, placement) => item ? `<a class="btn ${placement}" href="${bookPath(item.id)}">
   ${placement === 'prev' ? I(glyph, 16) : ''}<span><small>${label}</small><b>${sectionTitle(item)}</b></span>${placement === 'next' ? I(glyph, 16) : ''}</a>` : ''
@@ -355,8 +442,8 @@ function sectionArticle(section) {
   ${section.html}
   ${actions.length ? `<div class="row wrap atlas-section-actions">${actions.join('')}</div>` : ''}
   ${features.progress ? `<div class="book-mark">${readButton(section)}</div>` : ''}
-  ${sections.length > 1 ? `<nav class="atlas-article-nav" aria-label="이전 절과 다음 절">
-   ${side(sections[n - 1], '이전 절', 'back', 'prev')}${side(sections[n + 1], '다음 절', 'arrow', 'next')}</nav>` : ''}
+  ${readingOrder.length > 1 ? `<nav class="atlas-article-nav" aria-label="이전 절과 다음 절">
+   ${side(readingOrder[n - 1], '이전 절', 'back', 'prev')}${side(readingOrder[n + 1], '다음 절', 'arrow', 'next')}</nav>` : ''}
   ${last && pageToGroup.has('mine') ? '<footer><a class="textlink" href="#mine">나의 학습 보기</a></footer>' : ''}`
  for (const [kind, selector] of Object.entries(blocks)) {
   if (!enabledBlock[kind]) article.querySelectorAll(selector).forEach(node => node.remove())
@@ -366,6 +453,8 @@ function sectionArticle(section) {
   const language = codeLanguages.get(languageClass?.slice('language-'.length).toLowerCase())
   if (language) code.parentElement.outerHTML = codeBlock(code.textContent, language)
  })
+ extension.decorateArticle?.(article, section)
+ restoreExperiments(article, section.id)
  article.querySelectorAll('details').forEach((detail, i) => {
   if (openDetails.get(section.id)?.has(i)) detail.open = true
  })
@@ -373,7 +462,7 @@ function sectionArticle(section) {
 }
 function makeReader(section, offset) {
  pager = scrollReader({
-  root: main, sections, start: positions.get(section.id), offset, top,
+  root: main, sections: readingOrder, start: positions.get(section.id), offset, top,
   create: sectionArticle,
   leave(node, item) {
    const indexes = [...node.querySelectorAll('details')].flatMap((detail, i) => detail.open ? [i] : [])
@@ -390,9 +479,9 @@ function makeReader(section, offset) {
 function currentArticle() {
  return current && main.querySelector(`[data-book-id="${CSS.escape(current.id)}"]`)
 }
-function jumpActivity(kind) {
+function jumpActivity(kind, number) {
  if (!enabledBlock[kind]) return
- const target = currentArticle()?.querySelector(blocks[kind])
+ const target = currentArticle()?.querySelectorAll(blocks[kind])[number]
  if (!target) return
  const focus = target.querySelector('summary') ?? target
  if (focus === target) focus.tabIndex = -1
@@ -473,10 +562,25 @@ function matchingSections(query) {
  return words.length ? sections.filter(section => words.every(word => sectionIndex(section).text.includes(word))) : sections
 }
 function drawSearch(input, result) {
- const matches = matchingSections(input.value)
- result.innerHTML = matches.length ?
-  `<small class="atlas-result-count" role="status">${matches.length}개 절</small>${matches.map(section => sectionRow(section)).join('')}` :
-  '<p role="status">일치하는 절이 없습니다.</p>'
+ const words = normalize(input.value.trim()).split(/\s+/).filter(Boolean)
+ const hits = []
+ function add(href, label, title, text) {
+  const name = normalize(title)
+  const full = normalize([name, label, text].join(' '))
+  if (!words.every(word => full.includes(word))) return
+  const rank = words.filter(word => name.includes(word)).length
+  hits.push({rank, html: `<a class="result" href="${esc(href)}"><span class="tag">${esc(label)}</span>${esc(title)}</a>`})
+ }
+ for (const item of frontMatter) add(bookPath(item.id), '교재', item.title, '서문 ' + sectionIndex(item).text)
+ for (const section of sections) {
+  const {id, label, title, subtitle, summary} = section
+  const name = [title, subtitle].filter(Boolean).join(' · ')
+  add(bookPath(id), '교재 ' + label, name, sectionIndex(section).text + ' ' + (notes.get(id) ?? ''))
+  if (features.glossary) add('#concept/' + encodeURIComponent(id), '개념 사전', name, summary)
+  extension.search?.(section, add)
+ }
+ result.innerHTML = hits.sort((a,b) => b.rank - a.rank).map(hit => hit.html).join('') ||
+  '<p role="status">검색 결과가 없습니다. 검색어를 짧게 바꿔 보세요.</p>'
 }
 function showSearch(trigger = document.activeElement) {
  if (!features.search || dialog.open) return
@@ -484,7 +588,7 @@ function showSearch(trigger = document.activeElement) {
  dialog.setAttribute('aria-labelledby', 'atlas-search-title')
  dialog.innerHTML = `<header class="row spread"><h2 id="atlas-search-title">통합 검색</h2>
   ${headingButton('atlas-search-close', 'close', '검색 닫기')}</header>
-  <input id="q" type="search" aria-label="교재 검색어" placeholder="절 제목과 본문 검색" autofocus>
+  <input id="q" type="search" aria-label="교재 검색어" placeholder="교재 검색" autofocus>
   <div class="atlas-search-results"></div>`
  const query = $('#q')
  const result = dialog.querySelector('.atlas-search-results')
@@ -497,7 +601,7 @@ function showSearch(trigger = document.activeElement) {
 }
 
 function drawMap(section) {
- const selected = section ?? current ?? firstSection
+ const selected = section ?? (isOpening(current) ? firstSection : current)
  const outline = [...parts].map(([partNumber, part]) =>
   `<details${partNumber === selected.partNumber ? ' open' : ''}><summary>${partNumber}부 · ${esc(part.title)}</summary>
    ${[...part.chapters].map(([chapterNumber, chapter]) =>
@@ -520,7 +624,7 @@ function drawMap(section) {
    </div>
   </div>`
 }
-function drawGlossary() {
+function drawGlossary(section) {
  main.innerHTML = `<h1 class="section-title" tabindex="-1">개념 사전</h1>
   ${features.search ? '<input type="search" class="atlas-page-search" aria-label="개념 검색" placeholder="개념 제목과 설명 검색">' : ''}
   <div class="atlas-card-grid"></div>`
@@ -530,7 +634,10 @@ function drawGlossary() {
   const items = input ? matchingSections(input.value) : sections
   grid.innerHTML = items.map(section => card(section)).join('') || '<p role="status">일치하는 개념이 없습니다.</p>'
  }
- if (input) input.oninput = list
+ if (input) {
+  input.value = section?.title ?? ''
+  input.oninput = list
+ }
  list()
 }
 function drawActivity(kind) {
@@ -543,6 +650,11 @@ function drawActivity(kind) {
   }).join('') || `<p>등록된 ${kind === 'quiz' ? '퀴즈' : '실험'}가 없습니다.</p>`}</div>`
 }
 function drawRecords() {
+ if (extension.records) {
+  const resume = byId.get(prefs.last) ?? readingOrder[0]
+  main.innerHTML = extension.records({resume, read, bookmarks, notes, readCount: readCount()})
+  return
+ }
  const lists = [
   features.bookmark && ['북마크', bookmarks, '북마크한 절이 없습니다.'],
   features.progress && ['읽음으로 표시한 절', read, '읽음으로 표시한 절이 없습니다.'],
@@ -550,7 +662,7 @@ function drawRecords() {
  ].filter(Boolean)
  const resume = byId.get(prefs.last)
  main.innerHTML = `<h1 class="section-title" tabindex="-1">나의 학습</h1>
-  ${features.resume ? `<a class="guide-resume" href="${bookPath(resume?.id ?? firstSection.id)}">${I('book', 22)}
+  ${features.resume ? `<a class="guide-resume" href="${bookPath(resume?.id ?? readingOrder[0].id)}">${I('book', 22)}
    <span><b>${resume ? '이어서 읽기' : '교재 읽기'}</b>${resume ? `　${sectionTitle(resume)}` : ''}</span>${I('arrow', 18)}</a>` : ''}
   ${features.progress ? `<div class="atlas-record-progress"><b>${readCount()}</b>
    <progress aria-label="교재 진도" max="${sections.length}" value="${read.size}"></progress></div>` : ''}
@@ -560,7 +672,7 @@ function drawRecords() {
 }
 function drawSearchPage() {
  main.innerHTML = `<h1 class="section-title" tabindex="-1">통합 검색</h1>
-  <input class="atlas-page-search" type="search" aria-label="교재 검색어" placeholder="절 제목과 본문 검색">
+  <input class="atlas-page-search" type="search" aria-label="교재 검색어" placeholder="교재 검색">
   <div class="panel atlas-page-list"></div>`
  const input = main.querySelector('input')
  const results = main.querySelector('.atlas-page-list')
@@ -568,17 +680,24 @@ function drawSearchPage() {
  drawSearch(input, results)
 }
 
+function routeParts(hash) {
+ if (openingRoutes.has(hash)) return ['book', hash.slice(1)]
+ return hash.slice(1).split('/')
+}
 function parseLocation() {
- const [requested, raw, kind] = location.hash.slice(1).split('/')
+ const [requested, raw, kind, number] = routeParts(location.hash)
  let id
  try { id = decodeURIComponent(raw ?? '') } catch {}
  const name = pageToGroup.has(requested) ? requested : 'book'
- const section = byId.get(id)
- return {name, section, kind: Object.hasOwn(blocks, kind) ? kind : undefined}
+ const item = byId.get(id)
+ const section = name !== 'book' && isOpening(item) ? undefined : item
+ return {name, section, number: /^\d+$/.test(number) ? Number(number) : 0,
+  kind: Object.hasOwn(blocks, kind) || (kind === 'memo' && features.notes) ? kind : undefined}
 }
 let focusNext = false
 function render() {
- const {name, section, kind} = parseLocation()
+ const {name, section, kind, number} = parseLocation()
+ $('.book-basics[open]')?.close()
  closeShelf()
  if (dialog.open) dialog.close()
  savePosition()
@@ -586,8 +705,8 @@ function render() {
  pager = null
  page = name
  const reading = name === 'book'
- const selected = section ?? current ?? firstSection
- route = reading ? bookPath(selected?.id) : name === 'map' && section ? mapPath(section.id) : '#' + name
+ const selected = section ?? (reading || !isOpening(current) ? current : firstSection)
+ route = reading ? bookPath(selected?.id) : '#' + name + (section ? '/' + encodeURIComponent(section.id) : '')
  if (location.hash !== route) history.replaceState(history.state, '', route)
  if (reading) current = selected
  body.dataset.page = name
@@ -599,7 +718,12 @@ function render() {
  if (reading && selected) {
   const y = kind ? 0 : offsets.get(selected.id) ?? (features.resume && selected.id === prefs.last ? prefs.y : 0)
   drawReader(selected, y)
-  if (kind) jumpActivity(kind)
+  if (kind === 'memo' && !isOpening(selected)) {
+   prefs.tool = 'memo'
+   drawTools()
+   openTools()
+   tools.querySelector('textarea')?.focus({preventScroll: true})
+  } else if (kind) jumpActivity(kind, number)
   else if (focusNext) currentArticle()?.querySelector('h1').focus({preventScroll: true})
  } else {
   syncControls()
@@ -609,9 +733,12 @@ function render() {
   nav = null
   here = null
   document.title = (tabs.querySelector('[aria-current]')?.textContent ?? '') + ' · ' + book.title
-  const pages = {map: () => drawMap(section), concept: drawGlossary, lab: () => drawActivity('experiment'),
+  const pages = {map: () => drawMap(section), concept: () => drawGlossary(section), lab: () => drawActivity('experiment'),
    quiz: () => drawActivity('quiz'), mine: drawRecords, search: drawSearchPage}
-  if (selected && pages[name]) pages[name]()
+  if (Object.hasOwn(extension.pages ?? {}, name)) {
+   extension.pages[name](main, selected, (id, number) => load(experimentKey(id, number)))
+   main.querySelectorAll('[data-lesson]').forEach(node => restoreExperiments(node, node.dataset.lesson))
+  } else if (selected && pages[name]) pages[name]()
   else main.innerHTML = `<h1 tabindex="-1">${esc(book.title)}</h1>${book.description ? `<p class="lead">${esc(book.description)}</p>` : ''}<p>등록된 절이 없습니다.</p>`
   window.scrollTo({top: 0, behavior: 'instant'})
   if (focusNext) main.querySelector('h1')?.focus({preventScroll: true})
@@ -622,6 +749,14 @@ function render() {
 document.addEventListener('click', event => {
  const button = event.target.closest('button')
  if (button) {
+  if (button.id === 'help') extension.help?.(dialog, button, cycleTab)
+  if (button.matches('[data-atlas-choice]')) saveExperiment(button)
+  if (button.matches('.book-practice') && button.closest('article[data-book-id]') && pager && toolTabs.some(([key]) => key === 'experiment')) {
+   pager.activate(button.closest('article'))
+   prefs.tool = 'experiment'
+   drawTools()
+   openTools(button)
+  }
   if (button.id === 'atlas-search') showSearch(button)
   if (button.id === 'focus-book') toggleFocus()
   if (button.id === 'type-size') {
@@ -629,8 +764,8 @@ document.addEventListener('click', event => {
    preserve(syncControls)
    store('large', prefs.large, true)
   }
-  if (button.id === 'book-star') toggleBookmark()
-  if (button.id === 'open-tools') openTools()
+  if (button.id === 'book-star' && !isOpening(current)) toggleBookmark()
+  if (button.id === 'open-tools' && !isOpening(current)) openTools()
   if (button.id === 'close-tools') closeTools()
   if (button.classList.contains('read-toggle')) toggleRead(button)
   if (tools.contains(button) && button.dataset.tab) {
@@ -643,12 +778,12 @@ document.addEventListener('click', event => {
  }
  const link = event.target.closest('a[href^="#"]')
  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
- const [targetPage, id, activity] = link.hash.slice(1).split('/')
+ const [targetPage, id, activity] = routeParts(link.hash)
  if (!pageToGroup.has(targetPage)) return
  if (dialog.open) dialog.close()
  closeShelf()
  if (link.hash === route && !activity) {
-  if (link.closest('#toc-list,.atlas-article-nav')) {
+  if (link.closest('#toc-list,.atlas-article-nav') || (link.closest('#workspace-pages') && isOpening(current))) {
    event.preventDefault()
    pager?.jump()
    currentArticle()?.querySelector('h1').focus({preventScroll: true})
@@ -656,7 +791,9 @@ document.addEventListener('click', event => {
   return
  }
  focusNext = !activity
- if (id && targetPage === 'book' && !link.matches('.guide-resume') && !link.closest('#workspace-rail,#workspace-pages')) {
+ const explicitTab = link.closest('#workspace-pages') && (openingTabs.has(current?.id) || openingRoutes.has(link.hash))
+ if (id && targetPage === 'book' && !link.matches('.guide-resume') &&
+     (explicitTab || !link.closest('#workspace-rail,#workspace-pages'))) {
   // 명시적으로 선택한 절은 맨 위에서 읽는다. 탭 복귀나 새로고침에서는 읽던 위치를 사용한다.
   try { offsets.set(decodeURIComponent(id), 0) } catch {}
  }

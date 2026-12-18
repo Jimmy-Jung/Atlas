@@ -231,9 +231,15 @@ def update_output(output: Path, files: dict[str, bytes]) -> None:
 
 def source_snapshot(root: Path) -> dict[Path, tuple[int, int, int]]:
     watched = [root / name for name in ("atlas.yaml", "content", "assets")]
-    if not (root / "atlas.yaml").is_file():
+    if (root / "atlas.yaml").is_file():
+        from .compiler import front_matter_entries, load_config
+        config = load_config(root.resolve())
+        folders = config.get("sources", [])
+        watched.extend(root / entry["file"] for entry in front_matter_entries(config))
+    else:
         watched.append(root / "pyproject.toml")
-    watched.extend(root / name for name in source_folders(root))
+        folders = source_folders(root)
+    watched.extend(root / name for name in folders)
     snapshot = {}
     for watched_path in watched:
         paths = [watched_path]

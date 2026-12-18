@@ -100,6 +100,8 @@ def _validate(data, schema_name: str, location: str) -> dict:
     elif error.validator == "type":
         types = {"object": "객체", "string": "문자열", "array": "목록", "boolean": "true 또는 false"}
         detail = f"{types[error.validator_value]} 값이어야 합니다."
+    elif error.validator == "not" and schema_name == "atlas.schema.json":
+        detail = "intro와 front_matter 중 하나만 지정해 주세요."
     elif error.validator == "uniqueItems":
         detail = "중복 값을 제거해 주세요."
     else:
@@ -323,6 +325,13 @@ def load_config(root: Path) -> dict:
     return config
 
 
+def front_matter_entries(config: dict) -> list[dict[str, str]]:
+    """기존 intro 설정과 새 목록을 같은 순서로 읽는다."""
+    if "intro" in config:
+        return [{"id": "intro", "file": config["intro"]}]
+    return config.get("front_matter", [])
+
+
 def _source_reader(root: Path, sources: list[str]):
     """code 블록이 atlas.yaml의 sources에 등록한 폴더의 파일만 읽게 한다."""
 
@@ -407,16 +416,45 @@ def compile_book(root: Path) -> tuple[dict, dict[str, bytes]]:
         sources.append(source)
 
     _validate_relations(sources, root)
-    assets = _rewrite_links(root, sources)
-    for section in sources:
+    # 번호와 선수 지식은 본문에만 부여하고, 링크와 이미지는 모든 원고에서 검사한다.
+    openings = []
+    seen_files = set()
+    for entry in front_matter_entries(config):
+        name = entry["file"]
+        key = _identifier(entry["id"], f"atlas.yaml의 {name}")
+        if key in seen_ids:
+            raise ValueError(f"{name}: id '{key}'가 {seen_ids[key]}와 중복됩니다.")
+        seen_ids[key] = name
+        path = _local_path(root, root, name, "front_matter")
+        if path in seen_files:
+            raise ValueError(f"atlas.yaml: 도입부 파일이 중복됩니다. {name}")
+        seen_files.add(path)
+        body = re.sub(r"^<!--[^\n]*-->\s*", "", _read_text(path, name))
+        if not body.strip():
+            raise ValueError(f"{name}: 서문이 비어 있습니다.")
+        env = {"source": name, "read_source": read_source}
+        try:
+            tokens = markdown.parse(body, env)
+        except ValueError as error:
+            raise ValueError(f"{name} 서문 {error}") from error
+        title = _extract_heading(tokens) or ("들어가며" if key == "intro" else _display_name(path.stem))
+        openings.append(SectionSource(path, {"id": key, "title": title}, tokens, env))
+    documents = [*openings, *sources]
+    assets = _rewrite_links(root, documents)
+    for section in documents:
         section.data["html"] = markdown.renderer.render(section.tokens, markdown.options, section.env)
     book = {
         "id": book_id,
         "title": config["title"],
+        "subtitle": config.get("subtitle", ""),
         "description": config.get("description", ""),
         "language": config.get("language", "ko"),
         "preset": preset,
         "features": features,
         "sections": [section.data for section in sources],
     }
+    if "intro" in config:
+        book["intro"] = openings[0].data
+    elif openings:
+        book["frontMatter"] = [opening.data for opening in openings]
     return book, assets

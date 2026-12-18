@@ -71,8 +71,18 @@ async page => {
    const rect = el.getBoundingClientRect()
    return rect.top >= 0 && rect.top < innerHeight
   }), '실험 위치로 이동')
+  await open('./#book/shake')
+  await at('#open-tools').click()
+  await at('#book-tools [data-tab="basics"]').click()
+  const topic = at('#book-tools a[href="#book/shutter-speed"]')
+  await topic.click()
+  await at('dialog.book-basics h1').waitFor()
+  check(reader.url().endsWith('#book/shake'), '선수 지식 미리보기에서 주소 유지')
+  await reader.keyboard.press('Escape')
+  await at('dialog.book-basics').waitFor({state: 'hidden'})
+  check(await topic.evaluate(el => document.activeElement === el), '선수 지식 링크로 복귀')
   check(!errors.length, '브라우저 오류')
-  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 진도, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵'
+  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 진도, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵, 선수 지식 모달'
  } finally {
   await context.close()
  }
