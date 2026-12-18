@@ -1,4 +1,4 @@
-// JunyoungJung · 2026-12-16
+// 정준영 · 2026-12-18
 async page => {
  const url = new URL(page.url())
  const context = await page.context().browser().newContext({viewport: {width: 1440, height: 900}})
@@ -12,10 +12,24 @@ async page => {
  const at = selector => reader.locator(selector)
  const fits = async () => check(await reader.evaluate(() =>
   document.documentElement.scrollWidth <= innerWidth), '가로 넘침 ' + reader.url())
+ const checkSectionTools = async () => {
+  check(await at('article .atlas-article-nav, article .atlas-section-actions').count() === 0, '중복된 절 하단 버튼')
+  await at('#open-tools').click()
+  for (const [tab, href] of [
+   ['experiment', '#book/shutter-speed/experiment'],
+   ['quiz', '#book/shutter-speed/quiz'],
+   ['words', '#map/shutter-speed']
+  ]) {
+   await at(`#book-tools [data-tab="${tab}"]`).click()
+   await at(`#book-tools a[href="${href}"]`).waitFor()
+  }
+  await at('#close-tools').click()
+ }
  try {
   await open('./#book/shutter-speed')
   const first = at('article[data-book-id="shutter-speed"]')
   await first.locator('h1').waitFor()
+  await checkSectionTools()
   await fits()
   const other = await context.newPage()
   await other.goto(new URL('./#book/shake', url).href)
@@ -58,6 +72,7 @@ async page => {
   await reader.waitForURL('**/#book/shutter-speed')
   await at('#book-star[aria-pressed="true"]').waitFor()
   await first.locator('.read-toggle[aria-pressed="true"]').waitFor()
+  await checkSectionTools()
   await fits()
   await at('#workspace-rail a[href^="#map"]').click()
   await at('.atlas-map a[href="#map/fountain"]').click()

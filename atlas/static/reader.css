@@ -1,24 +1,7 @@
-/* JunyoungJung · 2026-12-16 */
+/* 정준영 · 2026-12-18 */
 .atlas-last-section {
  min-height: max(260px, calc(100svh - var(--bar-height) - var(--bottom-tabs) - 38px));
 }
-
-.atlas-section-actions { margin: 25px 0 16px; }
-.atlas-article-nav {
- display: flex;
- gap: 12px;
- margin: 12px 0;
-}
-.atlas-article-nav .btn {
- min-width: 0;
- width: min(48%, 310px);
- justify-content: flex-start;
- padding: 9px 13px;
- line-height: 1.5;
-}
-.atlas-article-nav .next { margin-inline-start: auto; justify-content: space-between; }
-.atlas-article-nav b, .atlas-article-nav small { display: block; }
-.atlas-article-nav b { overflow-wrap: anywhere; }
 
 .textbook.reading :where(p, li) { font-size: var(--text-size); }
 .textbook.reading :where(ul, ol) { margin-block: 12px 17px; padding-inline-start: 1.5em; }
@@ -140,16 +123,11 @@
 @media (max-width: 660px) {
  .book-mode #bar #focus-book { display: inline-flex; }
  .book-mode #bar .icon { min-width: 34px; }
- .atlas-article-nav { gap: 6px; }
- .atlas-article-nav .btn { width: auto; flex: 1; min-height: 46px; }
 }
 @media (max-width: 380px) {
  .book-mode #bar .icon { min-width: 29px; }
- .atlas-article-nav { flex-direction: column; }
- .atlas-article-nav .next { margin-inline-start: 0; }
 }
 @media print {
- .atlas-section-actions, .atlas-article-nav { display: none; }
  .atlas-last-section { min-height: 0; }
 }
 

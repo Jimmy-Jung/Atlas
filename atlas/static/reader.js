@@ -1,4 +1,4 @@
-// JunyoungJung · 2026-12-16
+// 정준영 · 2026-12-18
 import {createNavigation, introArticle, outline, toolPanel, bindBasics} from './reading-ui.js'
 import {extension} from './reader-extension.js'
 import {book} from './book-data.js'
@@ -426,24 +426,12 @@ function sectionArticle(section) {
  article.className = 'reading textbook'
  article.dataset.bookId = section.id
  article.setAttribute('aria-label', section.label + ' ' + section.title)
- const n = positions.get(section.id)
- const last = n === readingOrder.length - 1
+ const last = section === sections.at(-1)
  if (last) article.classList.add('atlas-last-section')
- const side = (item, label, glyph, placement) => item ? `<a class="btn ${placement}" href="${bookPath(item.id)}">
-  ${placement === 'prev' ? I(glyph, 16) : ''}<span><small>${label}</small><b>${sectionTitle(item)}</b></span>${placement === 'next' ? I(glyph, 16) : ''}</a>` : ''
- const {activities} = sectionIndex(section)
- const actions = [
-  enabledBlock.experiment && activities.experiment && `<a class="btn" href="${bookPath(section.id, 'experiment')}">${I('lab', 16)} 실험하기</a>`,
-  enabledBlock.quiz && activities.quiz && `<a class="btn" href="${bookPath(section.id, 'quiz')}">${I('cap', 16)} 이해 확인</a>`,
-  features.knowledgeMap && `<a class="btn" href="${mapPath(section.id)}">${I('map', 16)} 지식맵에서 보기</a>`
- ].filter(Boolean)
  article.innerHTML = `<div class="book-part"><b>${section.partNumber}부</b> ${esc(section.part)} ${I('chev', 14)} ${section.chapterNumber}장　${esc(section.chapter)}</div>
   <h1 tabindex="-1"><span>${esc(section.label)}</span> ${esc(section.title)}${section.subtitle ? ` <small>${esc(section.subtitle)}</small>` : ''}</h1>
   ${section.html}
-  ${actions.length ? `<div class="row wrap atlas-section-actions">${actions.join('')}</div>` : ''}
   ${features.progress ? `<div class="book-mark">${readButton(section)}</div>` : ''}
-  ${readingOrder.length > 1 ? `<nav class="atlas-article-nav" aria-label="이전 절과 다음 절">
-   ${side(readingOrder[n - 1], '이전 절', 'back', 'prev')}${side(readingOrder[n + 1], '다음 절', 'arrow', 'next')}</nav>` : ''}
   ${last && pageToGroup.has('mine') ? '<footer><a class="textlink" href="#mine">나의 학습 보기</a></footer>' : ''}`
  for (const [kind, selector] of Object.entries(blocks)) {
   if (!enabledBlock[kind]) article.querySelectorAll(selector).forEach(node => node.remove())
@@ -783,7 +771,7 @@ document.addEventListener('click', event => {
  if (dialog.open) dialog.close()
  closeShelf()
  if (link.hash === route && !activity) {
-  if (link.closest('#toc-list,.atlas-article-nav') || (link.closest('#workspace-pages') && isOpening(current))) {
+  if (link.closest('#toc-list') || (link.closest('#workspace-pages') && isOpening(current))) {
    event.preventDefault()
    pager?.jump()
    currentArticle()?.querySelector('h1').focus({preventScroll: true})
