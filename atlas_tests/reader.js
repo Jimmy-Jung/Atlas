@@ -31,10 +31,25 @@ async page => {
   await first.locator('h1').waitFor()
   await checkSectionTools()
   await fits()
+  // 부와 장은 제목을 눌러 접고 펼친다. 읽던 절은 그대로다.
+  const head = (kind, number) => at(`#toc-list .toc-head[data-fold="${kind}"][data-number="${number}"]`)
+  const section = id => at(`#toc-list [data-section="${id}"]`)
+  check(await head('chapter', 1).getAttribute('aria-expanded') === 'true' && await section('aperture').isHidden(), '읽는 장만 펼침')
+  await head('chapter', 2).click()
+  await section('aperture').waitFor()
+  await head('part', 1).click()
+  await at('#toc-part-1').waitFor({state: 'hidden'})
+  check(reader.url().endsWith('#book/shutter-speed'), '접어도 읽던 절 유지')
+  await at('#toc-here').click()
+  await section('shutter-speed').waitFor()
+  check(await section('shutter-speed').evaluate(a => a === document.activeElement), '현재 절 버튼이 접힌 부를 펼침')
+  await head('chapter', 2).click()
+  await section('aperture').waitFor({state: 'hidden'})
   const other = await context.newPage()
   await other.goto(new URL('./#book/shake', url).href)
   await other.locator('#book-star').waitFor()
   await at('#book-star').click()
+  check(await section('shutter-speed').locator('span > .toc-bookmark:last-child').count() === 1, '목차의 북마크 표시')
   await at('#open-tools').click()
   await at('[data-tab="memo"]').click()
   await at('#book-tools textarea').fill('분수에서 비교할 사진')
@@ -116,7 +131,7 @@ async page => {
   await reader.waitForURL('**/#book/aperture')
   await reader.setViewportSize({width: 390, height: 844})
   await at('#toc-toggle').click()
-  await at('#toc-list .toc-chapter').first().click()
+  await section('shutter-speed').click()
   await reader.waitForURL('**/#book/shutter-speed')
   await at('#book-star[aria-pressed="true"]').waitFor()
   await at('#toc-toggle').click()
@@ -151,7 +166,7 @@ async page => {
   await at('dialog.book-basics').waitFor({state: 'hidden'})
   check(await topic.evaluate(el => document.activeElement === el), '선수 지식 링크로 복귀')
   check(!errors.length, '브라우저 오류')
-  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 진도, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵, 선수 지식 모달'
+  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 진도, 목차 접기, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵, 선수 지식 모달'
  } finally {
   await context.close()
  }

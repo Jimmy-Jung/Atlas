@@ -1,5 +1,5 @@
 // 정준영 · 2026-12-18
-import {createNavigation, introArticle, outline, followOutline, bindReadToggles, toolPanel, bindBasics} from './reading-ui.js'
+import {createNavigation, introArticle, outline, followOutline, bindFolds, bindReadToggles, toolPanel, bindBasics} from './reading-ui.js'
 import {extension} from './reader-extension.js'
 import {book} from './book-data.js'
 import {prepareCodeBlocks} from './code-block.js'
@@ -36,6 +36,7 @@ function bookPath(id, activity) {
  return '#book/' + encodeURIComponent(id) + (activity ? '/' + activity : '')
 }
 const mapPath = id => '#map/' + encodeURIComponent(id)
+const bookmarkMark = `<span class="toc-bookmark" role="img" aria-label="북마크">${I('save', 13)}</span>`
 const headingButton = (id, icon, label) =>
  `<button class="icon" id="${id}"${id === 'atlas-search' ? ' data-action="search"' : ''} aria-label="${label}" title="${label}">${I(icon, 19)}</button>`
 const sectionTitle = section => esc([section.label, section.title].filter(Boolean).join(' '))
@@ -125,6 +126,10 @@ const prefs = {
  last: byId.has(restored?.last) ? restored.last : null,
  y: Number.isFinite(restored?.y) ? Math.max(0, restored.y) : 0
 }
+// 목차에서 펼친 장과 접은 부. 부는 처음에 모두 펼쳐 두고 장은 읽는 장만 펼친다.
+const folds = load('outline')
+const openChapters = new Set(Array.isArray(folds?.open) ? folds.open : [])
+const closedParts = new Set(Array.isArray(folds?.closed) ? folds.closed : [])
 let storageMessage, toastTimer
 function notify(message) {
  const toast = $('#toast')
@@ -168,8 +173,30 @@ function workspace(pageName, key) {
 function readCount() {
  return `${sections.length}절 중 ${read.size}절 읽음`
 }
+function saveFolds() {
+ store('outline', {open: [...openChapters], closed: [...closedParts]})
+}
+function rememberFold(kind, number, open) {
+ const [numbers, add] = kind === 'part' ? [closedParts, !open] : [openChapters, open]
+ if (add) numbers.add(number)
+ else numbers.delete(number)
+ saveFolds()
+}
+// 읽는 절이 목차에 보이도록 그 장과 부를 펼친다.
+function unfold(section) {
+ openChapters.add(section.chapterNumber)
+ closedParts.delete(section.partNumber)
+ saveFolds()
+}
+// 접어 둔 장이나 부 안의 현재 절은 보이는 제목 가운데 가장 가까운 것이 대신한다.
+function currentRow() {
+ for (const selector of ['[aria-current]', '.toc-chapter.current', '.toc-heading-link.current']) {
+  const row = nav?.querySelector(selector)
+  if (row?.getClientRects().length) return row
+ }
+}
 function revealCurrent() {
- const link = nav?.querySelector('[aria-current]')
+ const link = currentRow()
  if (!link || !nav.clientHeight) return
  const bounds = nav.getBoundingClientRect()
  const rect = link.getBoundingClientRect()
@@ -177,25 +204,27 @@ function revealCurrent() {
 }
 function updateHere() {
  if (!here) return
- const selected = nav.querySelector('[aria-current]')?.getBoundingClientRect()
+ const link = nav.querySelector('[aria-current]')
+ // 접힌 목록 안의 현재 절은 보이지 않는 것으로 본다.
+ const selected = link?.getClientRects().length ? link.getBoundingClientRect() : null
  const bounds = nav.getBoundingClientRect()
  here.hidden = !nav.clientHeight || !!(selected && selected.top >= bounds.top && selected.bottom <= bounds.bottom)
 }
 function drawOutline() {
  const query = normalize(shelfQuery?.value.trim() ?? '')
- const chapterOffset = nav.querySelector('.toc-chapter.current')?.getBoundingClientRect().top
+ const scroll = nav.scrollTop
  const opening = frontMatter.filter(item => normalize(item.title).includes(query))
   .map(item => `<a class="toc-intro" href="${bookPath(item.id)}"${current === item ? ' aria-current="page"' : ''}>${esc(item.title)}</a>`).join('')
  nav.innerHTML = outline({
   parts: outlineParts, activePart: current.partNumber, activeChapter: current.chapterNumber, query, opening,
+  isOpen: (kind, number) => kind === 'part' ? !closedParts.has(number) : openChapters.has(number),
   matches: (item, q) => sectionIndex(item).outline.includes(q), href: item => bookPath(item.id),
   progress: features.progress ? item => ({id: item.id, label: item.label + ' ' + item.title, read: read.has(item.id)}) : null,
   link: item => `<a href="${bookPath(item.id)}" data-section="${esc(item.id)}"${item === current ? ' aria-current="page"' : ''}>
-   <small>${esc(item.label)}</small><span>${esc(item.title)}</span></a>`
+   <small>${esc(item.label)}</small><span>${esc(item.title)}${features.bookmark && bookmarks.has(item.id) ? bookmarkMark : ''}</span></a>`
  })
- const chapter = nav.querySelector('.toc-chapter.current')
- if (query || chapterOffset == null || !chapter) nav.scrollTop = 0
- else nav.scrollTop += chapter.getBoundingClientRect().top - chapterOffset
+ // 다시 그려도 보던 위치를 지키고, 현재 절이 화면 밖일 때만 옮긴다.
+ nav.scrollTop = query ? 0 : scroll
  if (!query) revealCurrent()
  updateHere()
 }
@@ -374,12 +403,16 @@ function showSection(section) {
   drawOutline()
   return
  }
- if (sameChapter && nav.hasChildNodes() && !shelfQuery?.value.trim()) {
+ // 새로 들어간 장은 펼친다. 같은 장 안에서는 독자가 접어 둔 상태를 따른다.
+ const entered = !sameChapter || !nav.hasChildNodes()
+ if (entered) unfold(section)
+ if (entered || shelfQuery?.value.trim()) drawOutline()
+ else {
   nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
   nav.querySelector(`[data-section="${CSS.escape(section.id)}"]`)?.setAttribute('aria-current', 'page')
   revealCurrent()
   updateHere()
- } else drawOutline()
+ }
  drawTools()
 }
 function updateProgress() {
@@ -394,8 +427,13 @@ function setRead(id, value) {
 function toggleBookmark() {
  if (bookmarks.has(current.id)) bookmarks.delete(current.id)
  else bookmarks.add(current.id)
- $('#book-star').setAttribute('aria-pressed', bookmarks.has(current.id))
- store('bookmark:' + current.id, bookmarks.has(current.id), true)
+ const saved = bookmarks.has(current.id)
+ $('#book-star').setAttribute('aria-pressed', saved)
+ // 목차에서는 북마크한 절의 제목 끝에 표시한다.
+ const title = nav.querySelector(`[data-section="${CSS.escape(current.id)}"] > span`)
+ title?.querySelector('.toc-bookmark')?.remove()
+ if (saved) title?.insertAdjacentHTML('beforeend', bookmarkMark)
+ store('bookmark:' + current.id, saved, true)
 }
 
 function sectionArticle(section) {
@@ -459,6 +497,8 @@ function jumpActivity(kind, number) {
  target.scrollIntoView({block: 'start', behavior: 'instant'})
 }
 function drawReader(section, offset) {
+ // 목차에서 다른 절을 골라도 보던 목차 위치에서 이어 간다.
+ const outlineScroll = nav?.isConnected ? nav.scrollTop : 0
  controls.innerHTML = `${searchButton()}<button class="icon" id="type-size" aria-label="큰 글자" title="큰 글자">가<span>+</span></button>
   ${features.bookmark ? headingButton('book-star', 'save', '북마크') : ''}
   ${headingButton('focus-book', 'fit', '집중 읽기')}${toolTabs.length ? headingButton('open-tools', 'blocks', '학습 도구 열기') : ''}`
@@ -470,6 +510,7 @@ function drawReader(section, offset) {
   footer: `<div class="row spread"><b id="book-count">${sections.length}절</b><button class="textlink" id="toc-here" hidden>현재 절</button></div>
    ${features.progress ? `<progress id="book-progress" max="${sections.length}" aria-label="교재 진도"></progress>` : ''}`
  })
+ bindFolds(nav, rememberFold, updateHere)
  if (features.progress) bindReadToggles(nav, setRead)
  shelf.querySelector('.shelf-title b').title = book.title
  shelfQuery = $('#toc-query')
@@ -491,6 +532,7 @@ function drawReader(section, offset) {
  }
  here.onclick = () => {
   if (shelfQuery) shelfQuery.value = ''
+  if (!isOpening(current)) unfold(current)
   drawOutline()
   nav.querySelector('[aria-current]')?.focus({preventScroll: true})
  }
@@ -498,6 +540,11 @@ function drawReader(section, offset) {
  syncControls()
  updateProgress()
  showSection(section)
+ if (outlineScroll) {
+  nav.scrollTop = outlineScroll
+  revealCurrent()
+  updateHere()
+ }
  makeReader(section, offset)
  queuePosition()
 }

@@ -27,8 +27,28 @@
 @media(max-width:900px),(pointer:coarse){
  .toc-row{--read-size:44px}
 }
+/* 접을 수 있는 부와 장의 제목은 행 전체가 버튼이다. 왼쪽 화살표가 펼침 상태를 나타낸다. */
+.toc-part .toc-head{position:relative;display:flex;align-items:baseline;gap:8px;line-height:1.5;border-radius:7px;padding:8px;width:100%;text-align:start;word-break:keep-all;overflow-wrap:anywhere}
+.toc-part .toc-head:hover{background:var(--surface);color:var(--accent)}
+.toc-part .toc-head:focus-visible{outline-width:2px;outline-offset:-2px}
+.toc-part .toc-head small{flex:0 0 30px;font-size:12px;letter-spacing:0;line-height:inherit;font-variant-numeric:tabular-nums}
+.toc-head span{flex:1;min-width:0}
+/* 화살표와 번호 사이를 좁혀 장 번호와 절 번호를 같은 세로줄에 맞춘다. */
+.toc-head svg{flex:none;align-self:center;margin-inline-end:-4px;color:var(--muted)}
+.toc-head[aria-expanded=true] svg{transform:rotate(90deg)}
+/* 들여쓰기마다 세로선을 그어 부, 장, 절의 깊이를 구분한다. 선은 펼친 화살표의 중심 아래에서 시작해 하위 목록 끝까지 이어진다. */
+.toc-part{--toc-guide:15px}
+.toc-head[aria-expanded=true]::after{content:"";position:absolute;inset:calc(50% + 7px) auto 0 var(--toc-guide);width:1px;background:var(--line)}
+.toc-chapters,.toc-chapters .toc-sections{margin:0 0 0 var(--toc-guide);padding-inline-start:4px;border-inline-start:1px solid var(--line);box-shadow:none}
+.toc-chapters .toc-sections{margin-block-end:6px}
+.toc-chapters .toc-chapter{margin-inline-start:0;width:100%}
+.toc-chapters .toc-sections:has(>.toc-row){padding-inline-start:0}
+.toc-chapters .toc-row{margin-inline-start:0}
+.toc-bookmark{display:inline-flex;vertical-align:-1px;margin-inline-start:5px;color:var(--accent)}
+.toc-bookmark svg{fill:currentColor}
 @media(max-width:900px){
  .toc-part .toc-chapter,.toc-sections a{padding-block:10px;font-size:14px}
+ .toc-part .toc-head{min-height:44px}
 }
 
 .toc-part a{border-radius:7px}
@@ -43,6 +63,7 @@
 
 @media (prefers-reduced-motion:no-preference){
  #toc-list :is(.toc-sections a,.toc-intro)[aria-current]{position:relative;box-shadow:none}
+ .toc-head svg{transition:transform .2s cubic-bezier(.38,0,.2,1)}
  #toc-list :is(.toc-sections a,.toc-intro)[aria-current]::after{
   content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:2px;
   background:var(--accent);transform-origin:top;animation:toc-follow 190ms cubic-bezier(.22,.68,.3,1)
