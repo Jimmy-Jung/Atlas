@@ -15,8 +15,6 @@
 .book-definition b,.book-apply b{color:var(--accent)}
 .textbook.reading .word-list{margin:18px 0 25px}
 .textbook.reading .book-apply{padding:17px 21px;background:var(--surface);border-radius:12px}
-.textbook .book-mark{padding:8px 0 28px}
-.read-toggle[aria-pressed=true]{background:var(--surface);color:var(--teal);border-color:#b8e9de}
 #book-tools,#shelf,#toc-veil,#toc-toggle,#toc-close,#open-tools{display:none}
 html:has(.book-mode){overflow-anchor:none}
 .textbook :is(a,button,summary){scroll-margin-top:calc(var(--bar-height) + 8px)}
@@ -95,7 +93,7 @@ html:has(.book-mode){overflow-anchor:none}
  .textbook.reading .book-apply{padding:14px 16px}
 }
 @media(max-width:355px){.book-mode #bar [data-action=search]{display:none}}
-@media print{body[data-page=learn] #main,.book-mode #main,.book-mode .page{margin:0}.has-shelf #shelf,.book-mode #book-tools,.book-mode #bar,.book-mark{display:none}}
+@media print{body[data-page=learn] #main,.book-mode #main,.book-mode .page{margin:0}.has-shelf #shelf,.book-mode #book-tools,.book-mode #bar{display:none}}
 
 .book-mode #book-tools{background:white}
 .textbook.reading h1{font-weight:730;letter-spacing:-.04em;word-break:keep-all;overflow-wrap:anywhere}

@@ -257,7 +257,10 @@ def _code(fields, read_source):
 
     lines = read_source(name).splitlines()
     first, stop = _excerpt(lines, start, end)
-    code = textwrap.dedent("\n".join(lines[first:stop])).strip("\n")
+    excerpt = textwrap.dedent("\n".join(lines[first:stop]))
+    # 표시할 때 생략한 앞쪽 빈 줄도 원본의 행 번호에는 포함한다.
+    first_line = first + 1 + len(excerpt) - len(excerpt.lstrip("\n"))
+    code = excerpt.strip("\n")
     if not code.strip():
         raise ValueError("가져올 코드가 비어 있습니다.")
 
@@ -267,7 +270,8 @@ def _code(fields, read_source):
     language_class = f' class="language-{language}"' if language else ""
     # Markdown 코드 펜스와 같은 구조로 만들어 읽기 화면이 같은 방식으로 강조한다.
     return (
-        f'<figure class="atlas-code"><figcaption>{escape(caption)}</figcaption>'
+        f'<figure class="atlas-code" data-file="{escape(name)}" data-start="{first_line}">'
+        f'<figcaption>{escape(caption)}</figcaption>'
         f"<pre><code{language_class}>{escape(code)}\n</code></pre></figure>"
     )
 

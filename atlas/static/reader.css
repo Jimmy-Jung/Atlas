@@ -10,8 +10,6 @@
 .textbook.reading :where(h1, h2, h3, h4)[tabindex]:focus-visible { outline-offset: 4px; }
 .textbook.reading :where(p, li, blockquote) > a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .textbook.reading :where(img, video) { max-width: 100%; height: auto; }
-.textbook.reading .atlas-code { margin: 24px 0; }
-.textbook.reading .atlas-code figcaption { margin-top: 8px; color: var(--muted); font-size: 14px; }
 .textbook.reading:not(.book-intro) blockquote { margin: 22px 0; border-inline-start: 2px solid var(--accent); padding: 4px 17px 8px; }
 .textbook.reading :where(table, pre) { display: block; max-width: 100%; overflow: auto; }
 .textbook.reading table { margin: 20px 0; border-collapse: collapse; }

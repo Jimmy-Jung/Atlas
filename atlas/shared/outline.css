@@ -14,8 +14,19 @@
 .toc-sections a small{color:var(--muted)}
 .toc-sections a[aria-current]{background:var(--surface);color:var(--accent);font-weight:680}
 .toc-sections a[aria-current] small{color:inherit;font-weight:600}
-.toc-sections i{color:var(--teal);margin-left:auto}
-.toc-sections i:empty{display:none}
+/* 목차 안쪽 여백 12px 중 8px을 체크 영역에 포함한다. */
+.toc-sections:has(>.toc-row){margin-inline-start:0;padding-inline-start:0;box-shadow:none}
+.toc-row{--read-size:34px;margin-inline-start:-8px;display:grid;grid-template-columns:var(--read-size) minmax(0,1fr);align-items:center}
+.toc-row a{gap:6px;padding-inline:6px 4px}
+.toc-row .read-toggle{display:grid;place-items:center;width:100%;height:var(--read-size);padding:0;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
+.toc-row .read-toggle[aria-pressed=false] svg{display:none}
+.toc-row .read-toggle[aria-pressed=false]::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%}
+.toc-row .read-toggle:is([aria-pressed=true],:hover,:focus-visible){color:var(--accent)}
+.toc-row .read-toggle:is(:hover,:focus-visible){background:var(--tint)}
+.toc-row .read-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:900px),(pointer:coarse){
+ .toc-row{--read-size:44px}
+}
 @media(max-width:900px){
  .toc-part .toc-chapter,.toc-sections a{padding-block:10px;font-size:14px}
 }
@@ -29,3 +40,15 @@
 
 .toc-part.toc-sections{margin:0;padding:0;box-shadow:none}
 .toc-part.toc-sections a small:last-child{margin-left:auto;flex-basis:auto}
+
+@media (prefers-reduced-motion:no-preference){
+ #toc-list :is(.toc-sections a,.toc-intro)[aria-current]{position:relative;box-shadow:none}
+ #toc-list :is(.toc-sections a,.toc-intro)[aria-current]::after{
+  content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:2px;
+  background:var(--accent);transform-origin:top;animation:toc-follow 190ms cubic-bezier(.22,.68,.3,1)
+ }
+}
+@keyframes toc-follow{from{transform:var(--toc-from,none)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){
+ #toc-list a{transition:none}
+}

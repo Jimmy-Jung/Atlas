@@ -1,8 +1,8 @@
 // 정준영 · 2026-12-18
-import {createNavigation, introArticle, outline, toolPanel, bindBasics} from './reading-ui.js'
+import {createNavigation, introArticle, outline, followOutline, bindReadToggles, toolPanel, bindBasics} from './reading-ui.js'
 import {extension} from './reader-extension.js'
 import {book} from './book-data.js'
-import {codeBlock} from './code-block.js'
+import {prepareCodeBlocks} from './code-block.js'
 import {esc} from './html.js'
 import {icon as I} from './icons.js'
 import {scrollReader} from './scroll-reader.js'
@@ -168,12 +168,6 @@ function workspace(pageName, key) {
 function readCount() {
  return `${sections.length}절 중 ${read.size}절 읽음`
 }
-function readMark(id) {
- return read.has(id) ? I('check', 15) + '<span class="sr-only">읽음</span>' : ''
-}
-function readButton(section) {
- return `<button class="btn read-toggle" aria-pressed="${read.has(section.id)}">${I('check', 17)}${read.has(section.id) ? '읽음 표시 취소' : '읽음으로 표시'}</button>`
-}
 function revealCurrent() {
  const link = nav?.querySelector('[aria-current]')
  if (!link || !nav.clientHeight) return
@@ -195,8 +189,9 @@ function drawOutline() {
  nav.innerHTML = outline({
   parts: outlineParts, activePart: current.partNumber, activeChapter: current.chapterNumber, query, opening,
   matches: (item, q) => sectionIndex(item).outline.includes(q), href: item => bookPath(item.id),
+  progress: features.progress ? item => ({id: item.id, label: item.label + ' ' + item.title, read: read.has(item.id)}) : null,
   link: item => `<a href="${bookPath(item.id)}" data-section="${esc(item.id)}"${item === current ? ' aria-current="page"' : ''}>
-   <small>${esc(item.label)}</small><span>${esc(item.title)}</span><i>${features.progress ? readMark(item.id) : ''}</i></a>`
+   <small>${esc(item.label)}</small><span>${esc(item.title)}</span></a>`
  })
  const chapter = nav.querySelector('.toc-chapter.current')
  if (query || chapterOffset == null || !chapter) nav.scrollTop = 0
@@ -271,6 +266,7 @@ function showBasics(content, link) {
  const section = byId.get(decodeURIComponent(raw))
  content.innerHTML = `<article class="reading textbook" data-lesson="${esc(section.id)}">
   <h1>${sectionTitle(section)}</h1>${section.html}</article>`
+ prepareCodeBlocks(content, extension.codeCaption)
  restoreExperiments(content, section.id)
 }
 function activityHTML(section, selector) {
@@ -389,17 +385,11 @@ function showSection(section) {
 function updateProgress() {
  if (features.progress) showProgress('#book-count', read.size, readCount())
 }
-function toggleRead(button) {
- const {bookId: id} = button.closest('article').dataset
- if (read.has(id)) read.delete(id)
- else read.add(id)
- const mark = nav?.querySelector(`[data-section="${CSS.escape(id)}"] i`)
- if (mark) mark.innerHTML = readMark(id)
- const parent = button.parentElement
- button.outerHTML = readButton(byId.get(id))
- parent.firstElementChild.focus({preventScroll: true})
+function setRead(id, value) {
+ if (value) read.add(id)
+ else read.delete(id)
  updateProgress()
- store('read:' + id, read.has(id), true)
+ store('read:' + id, value, true)
 }
 function toggleBookmark() {
  if (bookmarks.has(current.id)) bookmarks.delete(current.id)
@@ -408,10 +398,6 @@ function toggleBookmark() {
  store('bookmark:' + current.id, bookmarks.has(current.id), true)
 }
 
-const codeLanguages = new Map([
- ['python', 'python'], ['py', 'python'], ['javascript', 'javascript'], ['js', 'javascript'],
- ['bash', 'bash'], ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash'], ['json', 'json']
-])
 function sectionArticle(section) {
  if (isOpening(section)) {
   const next = readingOrder[positions.get(section.id) + 1]
@@ -419,6 +405,7 @@ function sectionArticle(section) {
    ...section, caption: [book.title, book.subtitle].filter(Boolean).join(' · '),
    next: bookPath(next.id), nextTitle: [next.label, next.title].filter(Boolean).join(' ')
   })
+  prepareCodeBlocks(article, extension.codeCaption)
   restoreExperiments(article, section.id)
   return article
  }
@@ -431,16 +418,11 @@ function sectionArticle(section) {
  article.innerHTML = `<div class="book-part"><b>${section.partNumber}부</b> ${esc(section.part)} ${I('chev', 14)} ${section.chapterNumber}장　${esc(section.chapter)}</div>
   <h1 tabindex="-1"><span>${esc(section.label)}</span> ${esc(section.title)}${section.subtitle ? ` <small>${esc(section.subtitle)}</small>` : ''}</h1>
   ${section.html}
-  ${features.progress ? `<div class="book-mark">${readButton(section)}</div>` : ''}
   ${last && pageToGroup.has('mine') ? '<footer><a class="textlink" href="#mine">나의 학습 보기</a></footer>' : ''}`
  for (const [kind, selector] of Object.entries(blocks)) {
   if (!enabledBlock[kind]) article.querySelectorAll(selector).forEach(node => node.remove())
  }
- article.querySelectorAll('pre > code[class]').forEach(code => {
-  const languageClass = [...code.classList].find(name => name.startsWith('language-'))
-  const language = codeLanguages.get(languageClass?.slice('language-'.length).toLowerCase())
-  if (language) code.parentElement.outerHTML = codeBlock(code.textContent, language)
- })
+ prepareCodeBlocks(article, extension.codeCaption)
  extension.decorateArticle?.(article, section)
  restoreExperiments(article, section.id)
  article.querySelectorAll('details').forEach((detail, i) => {
@@ -458,7 +440,7 @@ function makeReader(section, offset) {
   },
   change(item) {
    if (location.hash !== route) return
-   showSection(item)
+   followOutline(nav, () => showSection(item), updateHere)
    history.replaceState(history.state, '', route)
    queuePosition()
   }
@@ -488,6 +470,7 @@ function drawReader(section, offset) {
   footer: `<div class="row spread"><b id="book-count">${sections.length}절</b><button class="textlink" id="toc-here" hidden>현재 절</button></div>
    ${features.progress ? `<progress id="book-progress" max="${sections.length}" aria-label="교재 진도"></progress>` : ''}`
  })
+ if (features.progress) bindReadToggles(nav, setRead)
  shelf.querySelector('.shelf-title b').title = book.title
  shelfQuery = $('#toc-query')
  here = $('#toc-here')
@@ -755,7 +738,6 @@ document.addEventListener('click', event => {
   if (button.id === 'book-star' && !isOpening(current)) toggleBookmark()
   if (button.id === 'open-tools' && !isOpening(current)) openTools()
   if (button.id === 'close-tools') closeTools()
-  if (button.classList.contains('read-toggle')) toggleRead(button)
   if (tools.contains(button) && button.dataset.tab) {
    prefs.tool = button.dataset.tab
    drawTools()

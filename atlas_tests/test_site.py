@@ -57,6 +57,13 @@ class StaticSite(unittest.TestCase):
         self.assertIn("highlight-json.min.js", site["code-block.js"].decode())
         self.assertIn('<code class=\\"language-json\\">', site["book-data.js"].decode())
 
+    def test_default_reader_includes_code_blocks_without_a_book_extension(self):
+        site = build_site(ROOT / "examples/handbook")
+        self.assertIn('href="code-block.css?v=', site["index.html"].decode())
+        self.assertIn("code-block.js", site)
+        self.assertIn('data-file=\\"samples/empty-result.json\\"', site["book-data.js"].decode())
+        self.assertEqual(site["reader-extension.js"], b"export const extension = {}\n")
+
     def test_shared_assets_cannot_be_overwritten(self):
         with self.assertRaisesRegex(ValueError, "style.css"):
             assemble_site(title="test", head="", files={"style.css": ""})

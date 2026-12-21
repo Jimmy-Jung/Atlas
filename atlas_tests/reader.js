@@ -50,7 +50,29 @@ async page => {
   check(await first.locator('[data-atlas-feedback]:visible').innerText().then(s => s.includes('16mm')), '실험 선택')
   await first.locator('.atlas-quiz summary').click()
   await first.locator('.atlas-quiz p').waitFor()
-  await first.locator('.read-toggle').click()
+  check(!await at('article .read-toggle, article .book-mark').count(), '본문에 읽음 버튼 없음')
+  const read = at('#toc-list [data-read-id="shutter-speed"]')
+  const checkReadLayout = async size => {
+   const fits = await read.evaluate((button, size) => {
+    const link = button.nextElementSibling
+    const row = button.closest('.toc-row')
+    const box = button.getBoundingClientRect()
+    const nav = document.querySelector('#toc-list')
+    return link?.dataset.section === button.dataset.readId && box.right <= link.getBoundingClientRect().left &&
+     box.left >= nav.getBoundingClientRect().left && box.width >= size && box.height >= size &&
+     link.getBoundingClientRect().right === row.getBoundingClientRect().right && nav.scrollWidth <= nav.clientWidth
+   }, size)
+   check(fits, '체크는 절 번호 왼쪽, 제목 링크는 목차 행 끝까지')
+  }
+  await checkReadLayout(34)
+  const position = await reader.evaluate(() => [location.hash, scrollY])
+  await read.click()
+  check(await read.getAttribute('aria-pressed') === 'true', '목차에서 읽음')
+  await read.press('Space')
+  check(await read.getAttribute('aria-pressed') === 'false', '키보드로 취소')
+  await read.press('Enter')
+  check(await read.evaluate(b => b === document.activeElement), '체크에 초점 유지')
+  check(await reader.evaluate(([hash, y]) => location.hash === hash && scrollY === y, position), '절 이동 없음')
   await at('#atlas-search').click()
   await at('#q').fill('입사동공')
   await at('dialog a[href="#book/aperture"]').click()
@@ -60,6 +82,32 @@ async page => {
   check((await at('#main').innerText()).includes('분수에서 비교할 사진'), '기록에서 메모 찾기')
   await open('../handbook/#book/result')
   await at('article[data-book-id="result"] pre .hljs-keyword').first().waitFor()
+  const blocks = at('article[data-book-id="result"] .atlas-code')
+  check(await blocks.count() === 2, '파일 인용과 Markdown 코드 블록')
+  const file = blocks.first()
+  check(await file.locator('figcaption span').innerText() === 'empty-result.json', '코드 파일명')
+  check(await file.locator('[data-line]').evaluateAll(lines =>
+   lines.map(line => line.dataset.line).join() === '1,2,3,4'), '원본 행 번호')
+  check(await file.evaluate(async figure => {
+   const original = figure.querySelector('code').textContent
+   const write = navigator.clipboard.writeText
+   try {
+    let copied
+    navigator.clipboard.writeText = async text => { copied = text }
+    figure.querySelector('button').click()
+    return copied === original && JSON.parse(copied).books.length === 0
+   } finally {
+    navigator.clipboard.writeText = write
+   }
+  }), '행 번호를 제외한 코드 복사')
+  const example = blocks.last()
+  check(await example.locator('figcaption span').innerText() === 'JavaScript', '언어 이름')
+  await reader.setViewportSize({width: 390, height: 844})
+  await example.getByRole('button', {name: '줄바꿈'}).click()
+  check(await example.locator('pre').evaluate(pre => pre.scrollWidth > pre.clientWidth), '원본 너비')
+  await reader.keyboard.press('Enter')
+  check(await example.locator('pre').evaluate(pre => pre.scrollWidth === pre.clientWidth), '모바일 줄바꿈')
+  await reader.setViewportSize({width: 1440, height: 900})
   check(await at('#workspace-rail a[href="#lab"], .read-toggle').count() === 0, '핸드북의 꺼진 기능')
   await at('#workspace-rail a[href="#mine"]').click()
   await at('.record-columns').waitFor()
@@ -71,7 +119,13 @@ async page => {
   await at('#toc-list .toc-chapter').first().click()
   await reader.waitForURL('**/#book/shutter-speed')
   await at('#book-star[aria-pressed="true"]').waitFor()
-  await first.locator('.read-toggle[aria-pressed="true"]').waitFor()
+  await at('#toc-toggle').click()
+  await read.waitFor()
+  await checkReadLayout(44)
+  check(await read.getAttribute('aria-pressed') === 'true', '모바일 목차에서 읽음 복원')
+  await read.click()
+  check(await read.isVisible() && await read.getAttribute('aria-pressed') === 'false', '취소 후에도 목차 유지')
+  await at('#toc-close').click()
   await checkSectionTools()
   await fits()
   await at('#workspace-rail a[href^="#map"]').click()

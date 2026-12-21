@@ -9,7 +9,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).parent
 SHARED = PACKAGE / "shared"
-STYLES = ("style", "visual", "guide", "book", "workspace", "loop-demo", "outline")
+STYLES = ("style", "visual", "guide", "book", "workspace", "loop-demo", "outline", "code-block")
 MODULES = ("html", "icons", "shelf", "scroll-reader", "reading-ui", "code-block",
            "highlight-core.min", "highlight-bash.min", "highlight-javascript.min", "highlight-json.min",
            "highlight-python.min")

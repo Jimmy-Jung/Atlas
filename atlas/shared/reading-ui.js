@@ -48,7 +48,14 @@ export function introArticle({id, title, caption, html, next, nextTitle}) {
 }
 
 // 절 데이터의 형태와 검색어 확장은 교재가 정한다. 검색 중에는 다른 장의 절도 보인다.
-export function outline({parts, activePart, activeChapter, query, matches, href, link, opening = ''}) {
+export function outline({parts, activePart, activeChapter, query, matches, href, link, progress, opening = ''}) {
+ function row(item) {
+  const anchor = link(item)
+  if (!progress) return anchor
+  const {id, label, read} = progress(item)
+  return `<div class="toc-row"><button type="button" class="read-toggle" data-read-id="${esc(id)}"
+   aria-label="${esc(label)} 읽음" aria-pressed="${read}" title="${readTitle(read)}">${icon('check', 16)}</button>${anchor}</div>`
+ }
  const q = query.trim().normalize('NFC').toLowerCase()
  const number = q.match(/^(\d+)\s*([부장])$/)
  return opening + parts.map(part => {
@@ -60,12 +67,97 @@ export function outline({parts, activePart, activeChapter, query, matches, href,
    if (q && !items.length) return ''
    return `<a data-chapter="${ch.number}" class="toc-chapter${current ? ' current' : ''}" href="${esc(href(ch.items[0]))}">
     <small>${ch.number}장</small><span>${esc(ch.title)}</span></a>
-    ${items.length ? `<div class="toc-sections">${items.map(link).join('')}</div>` : ''}`
+    ${items.length ? `<div class="toc-sections">${items.map(row).join('')}</div>` : ''}`
   }).join('')
   if (!rows) return ''
   return `<div class="toc-part"><a class="toc-heading-link${part.number === activePart ? ' current' : ''}" href="${esc(href(part.chapters[0].items[0]))}">
    <small>${part.number}부</small><span>${esc(part.title)}</span></a>${rows}</div>`
  }).join('') || '<p>일치하는 절이 없습니다.</p>'
+}
+
+// 본문을 스크롤할 때만 목차가 따라간다. 주소와 현재 절은 애니메이션 전에 갱신한다.
+export function followOutline(nav, update, updateHere) {
+ const previous = nav.querySelector('a[aria-current]')
+ if (!previous || !nav.clientHeight || document.querySelector('#toc-query')?.value.trim() ||
+     matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+
+ const before = previous.getBoundingClientRect()
+ const scroll = nav.scrollTop
+ const outgoing = previous.closest('.toc-sections')
+ const chapter = outgoing?.previousElementSibling?.dataset.chapter
+ // 펼치는 중에 방향을 바꾸면 두 목록 모두 현재 보이는 높이에서 이어 간다.
+ const folding = nav.querySelector('.toc-sections[inert]')
+ const foldingChapter = folding?.previousElementSibling.dataset.chapter
+ const foldingFrame = folding && listFrame(folding)
+ const outgoingFrame = outgoing && listFrame(outgoing)
+ update()
+ const current = nav.querySelector('a[aria-current]')
+ if (!current || current === previous) return
+
+ // 새 목록의 최종 위치를 먼저 측정한다. 화면 안의 절은 그대로 두고 가장자리에서만 따라간다.
+ const bounds = nav.getBoundingClientRect()
+ const rect = current.getBoundingClientRect()
+ const y = rect.top - bounds.top + nav.scrollTop
+ const inset = Math.min(72, nav.clientHeight * .15)
+ const desired = Math.max(y + rect.height + inset - nav.clientHeight, Math.min(scroll, y - inset))
+ const target = Math.max(0, Math.min(nav.scrollHeight - nav.clientHeight, desired))
+ const incoming = current.closest('.toc-sections')
+ if (outgoing === incoming) {
+  const delta = before.top - bounds.top + scroll - y
+  if (Math.abs(delta) < nav.clientHeight / 2) {
+   current.style.setProperty('--toc-from', `translateY(${delta}px) scaleY(${before.height / rect.height})`)
+  }
+ } else {
+  const motions = []
+  // 교체된 절 목록은 접히는 동안에만 남겨 두고 탭 탐색과 읽음 처리에서 제외한다.
+  const heading = chapter && nav.querySelector(`[data-chapter="${CSS.escape(chapter)}"]`)
+  if (heading) {
+   previous.removeAttribute('aria-current')
+   outgoing.inert = true
+   heading.after(outgoing)
+   const closing = animateSections(outgoing, outgoingFrame, collapsed)
+   motions.push(closing.finished)
+  }
+  if (incoming) {
+   const resume = foldingChapter === incoming.previousElementSibling.dataset.chapter
+   const opening = animateSections(incoming, resume ? foldingFrame : collapsed, listFrame(incoming))
+   motions.push(opening.finished)
+  }
+  // 전환 중에는 절이 목차 밖에 잠깐 놓일 수 있다.
+  Promise.allSettled(motions).then(() => {
+   if (heading) outgoing.remove()
+   if (nav.isConnected && current.isConnected) updateHere()
+  })
+ }
+ nav.scrollTop = scroll
+ if (Math.abs(nav.scrollTop - target) > 1) nav.scrollTo({top: target, behavior: 'smooth'})
+}
+
+const collapsed = {height: '0px', marginBlock: '0px', opacity: 0}
+
+function listFrame(list) {
+ const {height, marginBlock, opacity} = getComputedStyle(list)
+ return {height, marginBlock, opacity}
+}
+
+function animateSections(list, from, to) {
+ // 왼쪽으로 내민 체크 버튼은 자르지 않는다.
+ const frames = [from, to].map(frame => ({...frame, clipPath: 'inset(0 -12px)'}))
+ return list.animate(frames, {duration: 240, easing: 'cubic-bezier(.38,0,.2,1)', fill: to === collapsed ? 'forwards' : 'none'})
+}
+
+const readTitle = read => read ? '읽음 표시 취소' : '읽음으로 표시'
+
+// 링크와 별개인 버튼을 갱신해 목차 위치와 키보드 초점을 유지한다.
+export function bindReadToggles(nav, setRead) {
+ nav.addEventListener('click', event => {
+  const button = event.target.closest('button[data-read-id]')
+  if (!button) return
+  const read = button.getAttribute('aria-pressed') !== 'true'
+  setRead(button.dataset.readId, read)
+  button.setAttribute('aria-pressed', read)
+  button.title = readTitle(read)
+ })
 }
 
 export function toolPanel(tabs, selected, content) {

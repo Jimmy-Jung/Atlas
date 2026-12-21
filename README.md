@@ -14,6 +14,8 @@ Atlas 화면으로 출판한 [TutorAtlas](https://jimmy-jung.github.io/TutorAtla
 
 `atlas.yaml`과 `content/`만 있는 [사진 교재](examples/photography)를 빌드한 화면입니다. 목차, 읽기 도구, 개념 정의의 위치가 TutorAtlas와 같습니다. 두 화면의 차이는 위쪽 탭에 있습니다. TutorAtlas의 **근거 찾기**, **입문 수업**, **실전 프로젝트** 탭과 실습 패널은 TutorAtlas가 직접 만든 화면입니다. `atlas.yaml`로 만든 교재의 위쪽 탭에는 교재 제목만 표시됩니다.
 
+진도 기능을 켜면 목차에서 절 제목을 눌러 이동하고, 절 번호 왼쪽의 원을 눌러 읽음으로 표시합니다. 체크를 다시 누르면 표시가 해제됩니다. 스크롤과 목차 이동은 진도를 바꾸지 않습니다.
+
 절마다 필요한 내용을 자유롭게 구성합니다. 일반 Markdown만으로도 출판할 수 있고, 정의·그림·실험·퀴즈는 설명에 도움이 되는 위치에 원하는 만큼 넣습니다. `intro: intro.md`를 설정하면 진도에 포함되지 않는 서문이 열립니다. 서문과 학습 경로를 이어 읽으려면 [도입부 목록](docs/atlas/format.md#도입부)을 설정합니다.
 
 읽기 기능은 `atlas.yaml`의 `preset`으로 고르고, `features`에서 하나씩 켜거나 끕니다.
@@ -70,7 +72,11 @@ def build_site(root):
 
 `reader-extension.js`에서 `export const extension = {}`으로 시작합니다. `search(section, add)`는 `add(주소, 분류, 제목, 검색할 글)`로 검색 결과를 보탭니다. `decorateArticle(article, section)`은 렌더링한 절을 받습니다. `groups`로 메뉴를 정하고 `pages`에 페이지별 함수를 등록할 수도 있습니다. `reader-extension.css`를 전달하면 기본 스타일 다음에 불러옵니다. 공통 파일 이름을 덮어쓰면 빌드가 실패합니다.
 
+기본 리더는 [코드 블록](docs/atlas/format.md#코드-블록)에 행 번호와 복사 버튼을 자동으로 붙입니다. 확장 모듈의 `codeCaption({file, language, title})`이 문자열을 반환하면 기본 제목 대신 그 문구를 표시합니다. 예를 들어 시작 코드와 완성 코드의 파일명이 같을 때 구분할 수 있습니다.
+
 **전용 원고와 리더를 유지하는 경우**에는 `atlas.assemble_site(title=..., head=..., files=...)`를 사용합니다. `head`는 문서 시작부터 `</head>`까지의 HTML이고 `files`는 교재별 파일 이름과 텍스트의 사전입니다. [reading-ui.js](atlas/shared/reading-ui.js)의 메뉴, 서문, 목차, 학습 도구를 필요한 곳에서 가져올 수 있습니다. 교재별 주소와 저장 형식은 그대로 유지할 수 있습니다.
+
+전용 리더에서도 같은 코드 블록을 쓰려면 `code-block.css`를 연결하고 원고를 화면에 넣은 뒤 [code-block.js](atlas/shared/code-block.js)의 `prepareCodeBlocks(article)`를 호출합니다. 기존 `codeBlock(source, language)`은 구문만 강조한 HTML을 반환합니다.
 
 같은 폴더에 `atlas.yaml`이 있으면 등록한 출판 함수 대신 기본 Markdown 생성기를 사용합니다.
 
