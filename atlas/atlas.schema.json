@@ -42,7 +42,6 @@
         "search": { "type": "boolean" },
         "knowledgeMap": { "type": "boolean" },
         "bookmark": { "type": "boolean" },
-        "progress": { "type": "boolean" },
         "notes": { "type": "boolean" },
         "glossary": { "type": "boolean" },
         "playground": { "type": "boolean" },

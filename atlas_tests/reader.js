@@ -65,29 +65,8 @@ async page => {
   check(await first.locator('[data-atlas-feedback]:visible').innerText().then(s => s.includes('16mm')), '실험 선택')
   await first.locator('.atlas-quiz summary').click()
   await first.locator('.atlas-quiz p').waitFor()
-  check(!await at('article .read-toggle, article .book-mark').count(), '본문에 읽음 버튼 없음')
-  const read = at('#toc-list [data-read-id="shutter-speed"]')
-  const checkReadLayout = async size => {
-   const fits = await read.evaluate((button, size) => {
-    const link = button.nextElementSibling
-    const row = button.closest('.toc-row')
-    const box = button.getBoundingClientRect()
-    const nav = document.querySelector('#toc-list')
-    return link?.dataset.section === button.dataset.readId && box.right <= link.getBoundingClientRect().left &&
-     box.left >= nav.getBoundingClientRect().left && box.width >= size && box.height >= size &&
-     link.getBoundingClientRect().right === row.getBoundingClientRect().right && nav.scrollWidth <= nav.clientWidth
-   }, size)
-   check(fits, '체크는 절 번호 왼쪽, 제목 링크는 목차 행 끝까지')
-  }
-  await checkReadLayout(34)
-  const position = await reader.evaluate(() => [location.hash, scrollY])
-  await read.click()
-  check(await read.getAttribute('aria-pressed') === 'true', '목차에서 읽음')
-  await read.press('Space')
-  check(await read.getAttribute('aria-pressed') === 'false', '키보드로 취소')
-  await read.press('Enter')
-  check(await read.evaluate(b => b === document.activeElement), '체크에 초점 유지')
-  check(await reader.evaluate(([hash, y]) => location.hash === hash && scrollY === y, position), '절 이동 없음')
+  check(!await at('.read-toggle, .book-mark, #shelf progress').count(), '읽음 표시와 진도 막대 없음')
+  check(await at('#book-count').innerText() === '4절', '목차 아래 절 수')
   await at('#atlas-search').click()
   await at('#q').fill('입사동공')
   await at('dialog a[href="#book/aperture"]').click()
@@ -123,7 +102,7 @@ async page => {
   await reader.keyboard.press('Enter')
   check(await example.locator('pre').evaluate(pre => pre.scrollWidth === pre.clientWidth), '모바일 줄바꿈')
   await reader.setViewportSize({width: 1440, height: 900})
-  check(await at('#workspace-rail a[href="#lab"], .read-toggle').count() === 0, '핸드북의 꺼진 기능')
+  check(await at('#workspace-rail a[href="#lab"]').count() === 0, '핸드북의 꺼진 기능')
   await at('#workspace-rail a[href="#mine"]').click()
   await at('.record-columns').waitFor()
   check(!(await at('#main').innerText()).includes('분수에서 비교할 사진'), '다른 책의 기록 분리')
@@ -135,11 +114,6 @@ async page => {
   await reader.waitForURL('**/#book/shutter-speed')
   await at('#book-star[aria-pressed="true"]').waitFor()
   await at('#toc-toggle').click()
-  await read.waitFor()
-  await checkReadLayout(44)
-  check(await read.getAttribute('aria-pressed') === 'true', '모바일 목차에서 읽음 복원')
-  await read.click()
-  check(await read.isVisible() && await read.getAttribute('aria-pressed') === 'false', '취소 후에도 목차 유지')
   await at('#toc-close').click()
   await checkSectionTools()
   await fits()
@@ -166,7 +140,7 @@ async page => {
   await at('dialog.book-basics').waitFor({state: 'hidden'})
   check(await topic.evaluate(el => document.activeElement === el), '선수 지식 링크로 복귀')
   check(!errors.length, '브라우저 오류')
-  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 진도, 목차 접기, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵, 선수 지식 모달'
+  return 'PASS · 실험, 퀴즈, 검색, 메모, 북마크, 목차 접기, 이어 읽기, 책 분리, 코드 강조, 모바일 목차, 지식맵, 선수 지식 모달'
  } finally {
   await context.close()
  }

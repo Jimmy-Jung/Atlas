@@ -14,19 +14,6 @@
 .toc-sections a small{color:var(--muted)}
 .toc-sections a[aria-current]{background:var(--surface);color:var(--accent);font-weight:680}
 .toc-sections a[aria-current] small{color:inherit;font-weight:600}
-/* 목차 안쪽 여백 12px 중 8px을 체크 영역에 포함한다. */
-.toc-sections:has(>.toc-row){margin-inline-start:0;padding-inline-start:0;box-shadow:none}
-.toc-row{--read-size:34px;margin-inline-start:-8px;display:grid;grid-template-columns:var(--read-size) minmax(0,1fr);align-items:center}
-.toc-row a{gap:6px;padding-inline:6px 4px}
-.toc-row .read-toggle{display:grid;place-items:center;width:100%;height:var(--read-size);padding:0;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
-.toc-row .read-toggle[aria-pressed=false] svg{display:none}
-.toc-row .read-toggle[aria-pressed=false]::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%}
-.toc-row .read-toggle:is([aria-pressed=true],:hover,:focus-visible){color:var(--accent)}
-.toc-row .read-toggle:is(:hover,:focus-visible){background:var(--tint)}
-.toc-row .read-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-@media(max-width:900px),(pointer:coarse){
- .toc-row{--read-size:44px}
-}
 /* 접을 수 있는 부와 장의 제목은 행 전체가 버튼이다. 왼쪽 화살표가 펼침 상태를 나타낸다. */
 .toc-part .toc-head{position:relative;display:flex;align-items:baseline;gap:8px;line-height:1.5;border-radius:7px;padding:8px;width:100%;text-align:start;word-break:keep-all;overflow-wrap:anywhere}
 .toc-part .toc-head:hover{background:var(--surface);color:var(--accent)}
@@ -42,8 +29,6 @@
 .toc-chapters,.toc-chapters .toc-sections{margin:0 0 0 var(--toc-guide);padding-inline-start:4px;border-inline-start:1px solid var(--line);box-shadow:none}
 .toc-chapters .toc-sections{margin-block-end:6px}
 .toc-chapters .toc-chapter{margin-inline-start:0;width:100%}
-.toc-chapters .toc-sections:has(>.toc-row){padding-inline-start:0}
-.toc-chapters .toc-row{margin-inline-start:0}
 .toc-bookmark{display:inline-flex;vertical-align:-1px;margin-inline-start:5px;color:var(--accent)}
 .toc-bookmark svg{fill:currentColor}
 @media(max-width:900px){

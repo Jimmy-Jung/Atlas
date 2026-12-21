@@ -1,12 +1,12 @@
 // 정준영 · 2026-12-18
-import {createNavigation, introArticle, outline, followOutline, bindFolds, bindReadToggles, toolPanel, bindBasics} from './reading-ui.js'
+import {createNavigation, introArticle, outline, followOutline, bindFolds, toolPanel, bindBasics} from './reading-ui.js'
 import {extension} from './reader-extension.js'
 import {book} from './book-data.js'
 import {prepareCodeBlocks} from './code-block.js'
 import {esc} from './html.js'
 import {icon as I} from './icons.js'
 import {scrollReader} from './scroll-reader.js'
-import {closeShelf, cycleTab, openOverlay, resizePanel, setupShelf, showPosition, showProgress, trackPanel} from './shelf.js'
+import {closeShelf, cycleTab, openOverlay, resizePanel, setupShelf, showPosition, trackPanel} from './shelf.js'
 
 const $ = selector => document.querySelector(selector)
 const body = document.body
@@ -88,7 +88,7 @@ const groups = extension.groups ?? [
   hasActivity.quiz && ['quiz', '이해 확인']
  ].filter(Boolean)},
  {title: '기록', icon: 'save', pages: [
-  (features.resume || features.bookmark || features.progress || features.notes) && ['mine', '나의 학습']
+  (features.resume || features.bookmark || features.notes) && ['mine', '나의 학습']
  ].filter(Boolean)}
 ].filter(group => group.pages.length)
 const pageToGroup = new Map(groups.flatMap(group => group.pages.map(([page]) => [page, group])))
@@ -110,11 +110,9 @@ const keyPrefix = 'atlas-reader:v1:' + book.id + ':'
 function load(key) {
  try { return JSON.parse(localStorage.getItem(keyPrefix + key)) } catch { return null }
 }
-const read = new Set()
 const bookmarks = new Set()
 const notes = new Map()
 for (const {id} of sections) {
- if (load('read:' + id) === true) read.add(id)
  if (load('bookmark:' + id) === true) bookmarks.add(id)
  const note = load('note:' + id)
  if (typeof note === 'string' && note.trim()) notes.set(id, note)
@@ -170,9 +168,6 @@ function workspace(pageName, key) {
  const target = openingTabs.has(current?.id) ? readingOrder.find(item => !openingTabs.has(item.id)) : current
  navigation.show(pageName, key, {book: bookPath(target?.id)}, tab)
 }
-function readCount() {
- return `${sections.length}절 중 ${read.size}절 읽음`
-}
 function saveFolds() {
  store('outline', {open: [...openChapters], closed: [...closedParts]})
 }
@@ -219,7 +214,6 @@ function drawOutline() {
   parts: outlineParts, activePart: current.partNumber, activeChapter: current.chapterNumber, query, opening,
   isOpen: (kind, number) => kind === 'part' ? !closedParts.has(number) : openChapters.has(number),
   matches: (item, q) => sectionIndex(item).outline.includes(q), href: item => bookPath(item.id),
-  progress: features.progress ? item => ({id: item.id, label: item.label + ' ' + item.title, read: read.has(item.id)}) : null,
   link: item => `<a href="${bookPath(item.id)}" data-section="${esc(item.id)}"${item === current ? ' aria-current="page"' : ''}>
    <small>${esc(item.label)}</small><span>${esc(item.title)}${features.bookmark && bookmarks.has(item.id) ? bookmarkMark : ''}</span></a>`
  })
@@ -415,15 +409,6 @@ function showSection(section) {
  }
  drawTools()
 }
-function updateProgress() {
- if (features.progress) showProgress('#book-count', read.size, readCount())
-}
-function setRead(id, value) {
- if (value) read.add(id)
- else read.delete(id)
- updateProgress()
- store('read:' + id, value, true)
-}
 function toggleBookmark() {
  if (bookmarks.has(current.id)) bookmarks.delete(current.id)
  else bookmarks.add(current.id)
@@ -507,11 +492,9 @@ function drawReader(section, offset) {
   reveal: revealCurrent,
   search: features.search ? headingButton('toc-search', 'search', '목차 검색') : '',
   query: features.search ? '<input hidden type="search" id="toc-query" aria-label="교재 목차 검색" placeholder="부, 장, 절 검색">' : '',
-  footer: `<div class="row spread"><b id="book-count">${sections.length}절</b><button class="textlink" id="toc-here" hidden>현재 절</button></div>
-   ${features.progress ? `<progress id="book-progress" max="${sections.length}" aria-label="교재 진도"></progress>` : ''}`
+  footer: `<div class="row spread"><b id="book-count">${sections.length}절</b><button class="textlink" id="toc-here" hidden>현재 절</button></div>`
  })
  bindFolds(nav, rememberFold, updateHere)
- if (features.progress) bindReadToggles(nav, setRead)
  shelf.querySelector('.shelf-title b').title = book.title
  shelfQuery = $('#toc-query')
  here = $('#toc-here')
@@ -538,7 +521,6 @@ function drawReader(section, offset) {
  }
  nav.onscroll = updateHere
  syncControls()
- updateProgress()
  showSection(section)
  if (outlineScroll) {
   nav.scrollTop = outlineScroll
@@ -670,20 +652,17 @@ function drawActivity(kind) {
 function drawRecords() {
  if (extension.records) {
   const resume = byId.get(prefs.last) ?? readingOrder[0]
-  main.innerHTML = extension.records({resume, read, bookmarks, notes, readCount: readCount()})
+  main.innerHTML = extension.records({resume, bookmarks, notes})
   return
  }
  const lists = [
   features.bookmark && ['북마크', bookmarks, '북마크한 절이 없습니다.'],
-  features.progress && ['읽음으로 표시한 절', read, '읽음으로 표시한 절이 없습니다.'],
   features.notes && ['메모', notes, '작성한 메모가 없습니다.']
  ].filter(Boolean)
  const resume = byId.get(prefs.last)
  main.innerHTML = `<h1 class="section-title" tabindex="-1">나의 학습</h1>
   ${features.resume ? `<a class="guide-resume" href="${bookPath(resume?.id ?? readingOrder[0].id)}">${I('book', 22)}
    <span><b>${resume ? '이어서 읽기' : '교재 읽기'}</b>${resume ? `　${sectionTitle(resume)}` : ''}</span>${I('arrow', 18)}</a>` : ''}
-  ${features.progress ? `<div class="atlas-record-progress"><b>${readCount()}</b>
-   <progress aria-label="교재 진도" max="${sections.length}" value="${read.size}"></progress></div>` : ''}
   <div class="grid2 record-columns">${lists.map(([title, items, empty]) => `<section><h2>${title} <small>${items.size}</small></h2>
    ${sections.filter(section => items.has(section.id)).map(section =>
     sectionRow(section, items === notes ? notes.get(section.id) : '')).join('') || `<p>${empty}</p>`}</section>`).join('')}</div>`

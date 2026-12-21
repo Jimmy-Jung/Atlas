@@ -51,7 +51,6 @@
 .atlas-page-list .result:last-child { border-bottom: 0; }
 .atlas-search-dialog { width: min(650px, 94vw); }
 .atlas-search-dialog .atlas-search-results { margin-top: 7px; }
-.atlas-record-progress { max-width: 500px; margin: 24px 0 0; }
 .atlas-card-grid {
  display: grid;
  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));

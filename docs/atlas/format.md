@@ -34,7 +34,7 @@ front_matter:
 - 각 파일은 교재 루트에 둡니다. 첫 H1을 제목으로 쓰고, 생략하면 `intro`는 ‘들어가며’, 나머지는 파일 이름을 사용합니다. `subtitle`은 교재명과 함께 표시됩니다.
 - 도입부의 ID는 본문과 겹치지 않게 정합니다. 같은 파일을 두 번 등록할 수 없습니다. 도입부가 없으면 설정을 생략해도 됩니다.
 - 목차와 검색에서 각 글을 열 수 있습니다. `#book/intro`와 `#book/path`처럼 ID로 연결하거나 원고에서 `[학습 경로](learning-path.md)`처럼 상대 경로를 씁니다.
-- 아래로 스크롤하면 마지막 도입부에서 첫 절로 이어집니다. 읽던 위치는 기억하되 절 번호, 읽음 통계, 선수 지식에는 포함하지 않습니다.
+- 아래로 스크롤하면 마지막 도입부에서 첫 절로 이어집니다. 읽던 위치는 기억하되 절 번호와 선수 지식에는 포함하지 않습니다.
 
 전용 리더 확장에서는 `book`과 같은 메뉴에 도입부 ID를 탭으로 등록하고 `frontMatterTabs: ['path']`를 설정할 수 있습니다. 그러면 `#path`와 `#book/path` 모두 같은 글로 이동합니다. 기본 교재에는 이 설정이 필요 없습니다.
 
@@ -46,9 +46,9 @@ front_matter:
 | `textbook` | 아래 모든 기능 |
 | `handbook` | search, knowledgeMap, bookmark, notes, glossary |
 | `reference` | search, bookmark, glossary |
-| `tutorial` | search, bookmark, progress, notes, playground, quiz, resume |
+| `tutorial` | search, bookmark, notes, playground, quiz, resume |
 
-`search`는 검색, `knowledgeMap`은 지식맵, `glossary`는 개념 사전입니다. `bookmark`, `progress`, `notes`, `resume`은 북마크, 읽음 표시, 메모, 이어 읽기입니다. 같은 브라우저와 출처에서 교재 ID로 기록을 구분합니다. 다른 책을 복제할 때는 교재 ID를 변경하세요. 서로 다른 기기나 서버로 기록을 동기화하지 않습니다.
+`search`는 검색, `knowledgeMap`은 지식맵, `glossary`는 개념 사전입니다. `bookmark`, `notes`, `resume`은 북마크, 메모, 이어 읽기입니다. 같은 브라우저와 출처에서 교재 ID로 기록을 구분합니다. 다른 책을 복제할 때는 교재 ID를 변경하세요. 서로 다른 기기나 서버로 기록을 동기화하지 않습니다.
 
 `sources`에는 본문에 가져올 코드가 있는 폴더를 적습니다. 교재 바로 아래의 폴더 이름만 쓸 수 있습니다. 등록한 폴더는 `atlas dev`가 변경을 감시하고 빌드 결과를 그 안에 쓰지 못하게 보호합니다.
 

@@ -244,6 +244,12 @@ file: practice/reply.json
                 with self.assertRaisesRegex(ValueError, "atlas.yaml의 sources"):
                     compile_book(self.root)
 
+    def test_removed_progress_feature_is_rejected(self):
+        self.write("atlas.yaml", "id: example\ntitle: 예제 교재\nfeatures:\n  progress: false\n")
+        self.write("content/01-intro.md", "# 소개")
+        with self.assertRaisesRegex(ValueError, "atlas.yaml의 features.*지원하지 않는 항목입니다. progress"):
+            compile_book(self.root)
+
     def test_rejects_non_image_assets(self):
         self.write("assets/source.html", "<script>doSomething()</script>")
         self.write("content/01-intro.md", "![잘못된 이미지](../assets/source.html)")

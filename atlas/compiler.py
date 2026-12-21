@@ -23,14 +23,14 @@ from .blocks import install_blocks
 
 SCHEMA_DIR = Path(__file__).parent
 FEATURES = (
-    "search", "knowledgeMap", "bookmark", "progress", "notes", "glossary",
+    "search", "knowledgeMap", "bookmark", "notes", "glossary",
     "playground", "quiz", "resume",
 )
 PRESETS = {
     "textbook": FEATURES,
     "handbook": ("search", "knowledgeMap", "bookmark", "notes", "glossary"),
     "reference": ("search", "bookmark", "glossary"),
-    "tutorial": ("search", "bookmark", "progress", "notes", "playground", "quiz", "resume"),
+    "tutorial": ("search", "bookmark", "notes", "playground", "quiz", "resume"),
 }
 NUMBERED_NAME = re.compile(r"([0-9]+)-(.+)")
 ID_PATTERN = re.compile(r"[\w-]+")

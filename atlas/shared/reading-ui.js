@@ -49,14 +49,7 @@ export function introArticle({id, title, caption, html, next, nextTitle}) {
 
 // 절 데이터의 형태와 검색어 확장은 교재가 정한다. 검색 중에는 다른 장의 절도 보인다.
 // isOpen(kind, number)을 넘기면 부와 장을 접을 수 있게 하고 모든 장의 절을 그린다. 넘기지 않으면 현재 장의 절만 그린다.
-export function outline({parts, activePart, activeChapter, query, matches, href, link, progress, isOpen, opening = ''}) {
- function row(item) {
-  const anchor = link(item)
-  if (!progress) return anchor
-  const {id, label, read} = progress(item)
-  return `<div class="toc-row"><button type="button" class="read-toggle" data-read-id="${esc(id)}"
-   aria-label="${esc(label)} 읽음" aria-pressed="${read}" title="${readTitle(read)}">${icon('check', 16)}</button>${anchor}</div>`
- }
+export function outline({parts, activePart, activeChapter, query, matches, href, link, isOpen, opening = ''}) {
  const q = query.trim().normalize('NFC').toLowerCase()
  const number = q.match(/^(\d+)\s*([부장])$/)
  // 검색 결과는 접지 않는다.
@@ -78,7 +71,7 @@ export function outline({parts, activePart, activeChapter, query, matches, href,
     : matches(item, q)) : folds || current ? ch.items : []
    if (q && !items.length) return ''
    return `${head('chapter', ch.number, ch.title, 'toc-chapter' + (current ? ' current' : ''), ch.items[0])}
-    ${items.length ? `<div class="toc-sections"${fold('chapter', ch.number)}>${items.map(row).join('')}</div>` : ''}`
+    ${items.length ? `<div class="toc-sections"${fold('chapter', ch.number)}>${items.map(link).join('')}</div>` : ''}`
   }).join('')
   if (!rows) return ''
   const heading = head('part', part.number, part.title,
@@ -150,7 +143,7 @@ function setFold(button, open) {
  const from = list.hidden ? collapsed : listFrame(list)
  for (const motion of list.getAnimations()) motion.cancel()
  list.hidden = false
- // 접히는 동안에는 탭 탐색과 읽음 처리에서 제외한다.
+ // 접히는 동안에는 탭 탐색에서 제외한다.
  list.inert = !open
  const finish = () => {
   list.hidden = !open
@@ -183,20 +176,6 @@ function animateSections(list, from, to) {
  // 왼쪽으로 내민 체크 버튼은 자르지 않는다.
  const frames = [from, to].map(frame => ({...frame, clipPath: 'inset(0 -12px)'}))
  return list.animate(frames, {duration: 240, easing: 'cubic-bezier(.38,0,.2,1)', fill: to === collapsed ? 'forwards' : 'none'})
-}
-
-const readTitle = read => read ? '읽음 표시 취소' : '읽음으로 표시'
-
-// 링크와 별개인 버튼을 갱신해 목차 위치와 키보드 초점을 유지한다.
-export function bindReadToggles(nav, setRead) {
- nav.addEventListener('click', event => {
-  const button = event.target.closest('button[data-read-id]')
-  if (!button) return
-  const read = button.getAttribute('aria-pressed') !== 'true'
-  setRead(button.dataset.readId, read)
-  button.setAttribute('aria-pressed', read)
-  button.title = readTitle(read)
- })
 }
 
 export function toolPanel(tabs, selected, content) {
