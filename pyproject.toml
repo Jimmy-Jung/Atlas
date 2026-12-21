@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atlas-book-engine"
-version = "0.6.3"
+version = "0.6.4"
 description = "Markdown 원고를 정적 교재로 출판합니다."
 authors = [{name = "정준영"}]
 requires-python = ">=3.11"
