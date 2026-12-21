@@ -6,20 +6,56 @@ import python from './highlight-python.min.js'
 import javascript from './highlight-javascript.min.js'
 import bash from './highlight-bash.min.js'
 import json from './highlight-json.min.js'
+import kotlin from './highlight-kotlin.min.js'
+import swift from './highlight-swift.min.js'
+import java from './highlight-java.min.js'
+import xml from './highlight-xml.min.js'
+import sql from './highlight-sql.min.js'
 
 hljs.registerLanguage('python',python)
 hljs.registerLanguage('javascript',javascript)
 hljs.registerLanguage('json',json)
+hljs.registerLanguage('swift',swift)
+hljs.registerLanguage('java',java)
+hljs.registerLanguage('xml',xml)
 hljs.registerLanguage('bash',api=>{
  const grammar=bash(api)
  // 기본 Bash 문법에서 일반 텍스트로 남는 실습 명령, 환경 변수, 옵션을 구분한다.
  grammar.contains.unshift(
+  // 행 첫머리의 실행 파일
+  {scope:'built_in',match:/^[ \t]*(?:[./\w-]+\/)?[\w-]+(?=\s|$)/},
   {scope:'built_in',match:/\b(?:python3?|curl)\b/},
   {scope:'variable',match:/\b[A-Za-z_]\w*(?==)/},
   {scope:'attr',match:/(?<=\s)--?[\w-]+/}
  )
  return grammar
 })
+
+hljs.registerLanguage('kotlin',api=>{
+ const grammar=kotlin(api)
+ // Compose 호출과 이름 있는 인자는 함수 선언 없이 한 줄만 인용할 때도 구분한다.
+ grammar.contains.push(
+  {scope:'title.function',match:/\b(?!if\b|for\b|while\b|when\b|catch\b)[a-zA-Z_]\w*(?=\s*\()/},
+  {scope:'attr',match:/\b[a-z_]\w*(?=\s*=(?!=))/},
+  {scope:'type',match:/\b[A-Z]\w*\b/}
+ )
+ return grammar
+})
+hljs.registerLanguage('sql',api=>{
+ const grammar=sql(api)
+ grammar.keywords.keyword.push('pragma') // SQLite 설정 조회
+ return grammar
+})
+// 실행 로그와 자막을 인용한 text 블록에서는 시각, 구간, 필드명과 값만 구분한다.
+hljs.registerLanguage('text',()=>({
+ contains:[
+  {scope:'meta',match:/\b(?:\d{2,}:)?\d{2}:\d{2}(?:\.\d{3})?\b/},
+  {scope:'operator',match:/-->/},
+  {scope:'attr',match:/\b[a-zA-Z_]\w*(?==)/},
+  {scope:'literal',match:/\b(?:true|false|null)\b/},
+  {scope:'number',match:/\b\d+(?:\.\d+)?(?:ms|s)?\b/}
+ ]
+}))
 
 export function codeBlock(source,language){
  // 교재의 JSON은 `...`으로 일부를 생략하곤 한다. 문법에 어긋난 글자를 만나도 나머지는 강조한다.
@@ -119,7 +155,7 @@ function expandCode(pre, title) {
 
 const aliases = new Map([
   ['py', 'python'], ['js', 'javascript'], ['mjs', 'javascript'],
-  ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash']
+  ['sh', 'bash'], ['shell', 'bash'], ['zsh', 'bash'], ['kt', 'kotlin'], ['kts', 'kotlin']
 ])
 
 function prepareCode(code, formatCaption) {

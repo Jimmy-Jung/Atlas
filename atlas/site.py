@@ -11,8 +11,9 @@ PACKAGE = Path(__file__).parent
 SHARED = PACKAGE / "shared"
 STYLES = ("style", "visual", "guide", "book", "workspace", "loop-demo", "outline", "code-block")
 MODULES = ("html", "icons", "shelf", "scroll-reader", "reading-ui", "code-block",
-           "highlight-core.min", "highlight-bash.min", "highlight-javascript.min", "highlight-json.min",
-           "highlight-python.min")
+           "highlight-core.min", "highlight-bash.min", "highlight-java.min", "highlight-javascript.min",
+           "highlight-json.min", "highlight-kotlin.min", "highlight-python.min", "highlight-sql.min",
+           "highlight-swift.min", "highlight-xml.min")
 
 
 def version_assets(files):

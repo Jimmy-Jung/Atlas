@@ -225,7 +225,10 @@ def _experiment(fields):
 
 
 # 읽기 화면이 구문을 강조하는 언어만 확장자로 연결한다. 나머지는 일반 글자로 보여 준다.
-_CODE_LANGUAGES = {".py": "python", ".js": "javascript", ".mjs": "javascript", ".sh": "bash", ".json": "json"}
+_CODE_LANGUAGES = {
+    ".py": "python", ".js": "javascript", ".mjs": "javascript", ".sh": "bash", ".json": "json",
+    ".kt": "kotlin", ".kts": "kotlin", ".swift": "swift", ".java": "java", ".xml": "xml", ".sql": "sql",
+}
 
 
 def _excerpt(lines, start, end):

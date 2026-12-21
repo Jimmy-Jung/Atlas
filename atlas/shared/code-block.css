@@ -106,6 +106,10 @@ pre code [data-line]::before {
 }
 :is(.atlas-code, .atlas-code-viewer) :is(.hljs-keyword, .hljs-title) { font-weight: 650; }
 :is(.atlas-code, .atlas-code-viewer) .hljs-params { color: #66449b; }
+/* Kotlin의 이름 있는 인자와 타입, XML의 태그 이름을 주변 식별자와 다른 색으로 구분한다. */
+pre .language-kotlin .hljs-attr { color: #8d431b; }
+pre .language-kotlin .hljs-type { color: #086375; }
+pre .language-xml .hljs-name { color: var(--keyword); }
 :is(.atlas-code, .atlas-code-viewer) .hljs-title:focus { background: var(--tint); outline: 2px solid var(--accent); }
 @container (max-width: 32rem) {
   .atlas-code figcaption { padding: 6px 9px; gap: 4px; font-size: 13px; }

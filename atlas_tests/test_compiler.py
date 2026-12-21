@@ -186,16 +186,34 @@ file: practice/reply.json
 """)
         html = compile_book(self.root)[0]["sections"][0]["html"]
         self.assertIn("<figcaption>practice/loop.py · 4–8행</figcaption>", html)
+        self.assertIn('data-file="practice/loop.py" data-start="4"', html)
         self.assertIn('<pre><code class="language-python">def run(messages):\n    while True:', html)
         self.assertNotIn("import json", html)
         # 함수 안쪽만 가져오면 공통 들여쓰기를 없앤다.
         self.assertIn("<figcaption>practice/loop.py · 6–7행</figcaption>", html)
+        self.assertIn('data-file="practice/loop.py" data-start="6"', html)
         self.assertIn('<code class="language-python">reply = call(messages)\nif reply', html)
         # end를 생략하면 파일 끝까지 가져오고, 코드 안의 꺾쇠는 글자로 표시한다.
         self.assertIn("<figcaption>practice/loop.py · 11–12행</figcaption>", html)
         self.assertIn("&lt;끝&gt;", html)
         self.assertIn("<figcaption>practice/reply.json</figcaption>", html)
         self.assertIn('<code class="language-json">{&quot;done&quot;: true}\n</code>', html)
+
+    def test_code_block_names_the_language_of_app_sources(self):
+        self.write("atlas.yaml", "id: example\ntitle: 예제 교재\nsources: [practice]\n")
+        sources = {
+            "Main.kt": "kotlin", "build.gradle.kts": "kotlin", "App.swift": "swift",
+            "Legacy.java": "java", "layout.xml": "xml", "schema.sql": "sql",
+        }
+        for name in sources:
+            self.write("practice/" + name, "x\n")
+        blocks = "\n\n".join(f":::code\nfile: practice/{name}\n:::" for name in sources)
+        self.write("content/01-intro.md", "# 앱\n\n" + blocks + "\n")
+        html = compile_book(self.root)[0]["sections"][0]["html"]
+        for name, language in sources.items():
+            with self.subTest(name=name):
+                self.assertIn(
+                    f'<figcaption>practice/{name}</figcaption><pre><code class="language-{language}">', html)
 
     def test_code_block_rejects_unregistered_missing_and_ambiguous_sources(self):
         self.write("atlas.yaml", "id: example\ntitle: 예제 교재\nsources: [practice]\n")
